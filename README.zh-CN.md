@@ -21,9 +21,18 @@
 
 因为程序没有付费的数字签名，电脑会提示一次。每个 ZIP 里都有中文说明：`使用说明.txt`。
 
+## 视频
+
 [![演示视频，30 秒](pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
 
 *演示视频，30 秒，无声音，文字为英文。点击即可下载（9 MB）。*
+
+| 使用指南（无声音） | English | 中文 | 日本語 |
+|---|---|---|---|
+| **自己操作程序**，4 分钟 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
+| **让 AI 助手操作程序**，3 分钟 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
+
+每个文件 40 到 69 MB。第一个指南中的窗口是 1.0 版，现在的样子略有不同。第二个指南最后短暂出现的 Sky Solver 是另一个独立的程序，本页不提供。
 
 ## 程序做什么
 
@@ -46,6 +55,14 @@
 ```
 
 如果你的照片在某颗流星周围没有足够的星星，这颗流星就不会被放上去，程序绝不会勉强放置。
+
+### 图解各个步骤（点击放大）
+
+| | |
+|---|---|
+| [![找出流星](pictures/step_1_find_zh.jpg)](pictures/step_1_find_zh.jpg) | [![识别星星](pictures/step_2_sky_zh.jpg)](pictures/step_2_sky_zh.jpg) |
+| [![按流星雨分类](pictures/step_3_sort_zh.jpg)](pictures/step_3_sort_zh.jpg) | [![按星星放置](pictures/step_4_place_zh.jpg)](pictures/step_4_place_zh.jpg) |
+| [![增强流星](pictures/step_5_enhance_zh.jpg)](pictures/step_5_enhance_zh.jpg) | [![与你的照片合成](pictures/step_6_merge_zh.jpg)](pictures/step_6_merge_zh.jpg) |
 
 ![目视检查：卫星在三张照片中都有，流星只在一张中出现](pictures/app_review_zh.jpg)
 

@@ -21,9 +21,18 @@ No generative AI: every meteor comes from the RAW data of its own photo. Everyth
 
 The warning comes once, because the app has no paid signature. Each ZIP holds a guide: `START_HERE.txt`, `使用说明.txt`, `はじめにお読みください.txt`.
 
+## Videos
+
 [![Demo video, 30 seconds](pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
 
 *Demo video, 30 seconds, without sound. A click downloads it (9 MB).*
+
+| Guide, without sound | English | 中文 | 日本語 |
+|---|---|---|---|
+| **Use the app by hand**, 4 minutes | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
+| **Let an AI assistant use it**, 3 minutes | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
+
+The files have 40 to 69 MB. The window in the first guide is from version 1.0 and looks slightly different now. The Sky Solver, shown for a moment at the end of the second guide, is a separate program that is not on this page.
 
 ## What it does
 
@@ -46,6 +55,14 @@ Write one 16-bit TIFF layer, black or transparent, for Photoshop or another edit
 ```
 
 A meteor whose surroundings do not show enough stars in your picture is left out. It is never forced in.
+
+### The steps in pictures (click to enlarge)
+
+| | |
+|---|---|
+| [![Find the meteors](pictures/step_1_find_en.jpg)](pictures/step_1_find_en.jpg) | [![Identify the stars](pictures/step_2_sky_en.jpg)](pictures/step_2_sky_en.jpg) |
+| [![Sort by meteor shower](pictures/step_3_sort_en.jpg)](pictures/step_3_sort_en.jpg) | [![Place by the stars](pictures/step_4_place_en.jpg)](pictures/step_4_place_en.jpg) |
+| [![Enhance the meteor](pictures/step_5_enhance_en.jpg)](pictures/step_5_enhance_en.jpg) | [![Merge with your picture](pictures/step_6_merge_en.jpg)](pictures/step_6_merge_en.jpg) |
 
 ![Check by eye: a satellite in all three photos, a meteor in only one](pictures/app_review.jpg)
 

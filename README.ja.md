@@ -21,9 +21,18 @@
 
 有料のデジタル署名がないため、初回だけ警告が出ます。どの ZIP にも日本語の説明書 `はじめにお読みください.txt` が入っています。
 
+## 動画
+
 [![デモ動画、30 秒](pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
 
 *デモ動画、30 秒、音声なし、文字は英語です。クリックするとダウンロードします（9 MB）。*
+
+| 使い方（音声なし） | English | 中文 | 日本語 |
+|---|---|---|---|
+| **自分で操作する**、4 分 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
+| **AI アシスタントに操作してもらう**、3 分 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
+
+各ファイルは 40〜69 MB です。1 本目のウィンドウはバージョン 1.0 のもので、今の見た目とは少し違います。2 本目の最後に少し出てくる Sky Solver は別のプログラムで、このページにはありません。
 
 ## できること
 
@@ -46,6 +55,14 @@ RAW データから流星を切り出し、流星群ごとに分類する（35 �
 ```
 
 仕上げた写真で流星の周囲に十分な星が見えないときは、その流星は配置しません。無理に置くことはありません。
+
+### 手順を図で見る（クリックで拡大）
+
+| | |
+|---|---|
+| [![流星を探す](pictures/step_1_find_ja.jpg)](pictures/step_1_find_ja.jpg) | [![星を特定する](pictures/step_2_sky_ja.jpg)](pictures/step_2_sky_ja.jpg) |
+| [![流星群ごとに分類する](pictures/step_3_sort_ja.jpg)](pictures/step_3_sort_ja.jpg) | [![星に合わせて配置する](pictures/step_4_place_ja.jpg)](pictures/step_4_place_ja.jpg) |
+| [![流星を強調する](pictures/step_5_enhance_ja.jpg)](pictures/step_5_enhance_ja.jpg) | [![写真に合成する](pictures/step_6_merge_ja.jpg)](pictures/step_6_merge_ja.jpg) |
 
 ![目視確認：人工衛星は 3 枚すべてに、流星は 1 枚だけに写る](pictures/app_review_ja.jpg)
 
