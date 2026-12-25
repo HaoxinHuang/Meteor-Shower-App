@@ -1,0 +1,10 @@
+# Tested with Python 3.13 and: numpy 2.4.6, scipy 1.18.0, Pillow 12.2.0, rawpy 0.28.0, psutil 7.2.2, tifffile 2026.11.8, imagecodecs 2026.11.11
+numpy>=2.0
+scipy>=1.14
+Pillow>=11
+rawpy>=0.24
+psutil>=6
+tifffile>=2025.1
+imagecodecs>=2025.3
+# the app's own window (python meteor_app/start_window.py)
+pywebview==6.2.1

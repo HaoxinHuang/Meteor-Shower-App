@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Check by eye · Meteor App</title>
+<link rel="stylesheet" href="/web/app.css">
+<link rel="icon" href="/web/icon.png">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  .toolbar { display: flex; gap: 14px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; background: #14171b; }
+  .toolbar .grp { display: flex; gap: 4px; align-items: center; }
+  .toolbar .grp > span { color: var(--dim); margin-right: 4px; }
+  .seg button { padding: 4px 10px; border-radius: 0; margin-left: -1px; }
+  .seg button:first-of-type { border-radius: 6px 0 0 6px; }
+  .seg button:last-of-type { border-radius: 0 6px 6px 0; }
+  .seg button.on { background: #2b2414; border-color: var(--accent); color: #ffd877; position: relative; }
+  @media (min-width: 960px) {                          /* one line: a long folder name is cut, not the list of languages moved */
+    header.top { flex-wrap: nowrap; }
+    header.top > * { flex: none; }
+    header.top h1, header.top .sub { flex: 0 1 auto; min-width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header.top .sub { flex-shrink: 2000; min-width: 0; }
+  }
+  .layout { flex: 1; display: flex; min-height: 0; }
+  #list { width: 330px; overflow-y: auto; border-right: 1px solid var(--line); background: #121418; }
+  #list .item { display: flex; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #1c2026; cursor: pointer; align-items: center; }
+  #list .item:hover { background: #181c21; }
+  #list .item.cur { background: #262113; outline: 1px solid var(--accent); outline-offset: -1px; }
+  #list .item img { width: 132px; height: 44px; object-fit: cover; background: #000; border-radius: 3px; flex: none; }
+  #list .meta { font-size: 12px; line-height: 1.35; min-width: 0; }
+  #list .meta .f { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #viewer { flex: 1; overflow-y: auto; padding: 12px 18px 30px; min-width: 0; }
+  .tiles-head { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; color: var(--dim); font-size: 12px; margin-bottom: 3px; text-align: center; }
+  .tiles-head b { color: var(--accent); font-weight: 600; }
+  #strip { width: 100%; max-width: 1400px; display: block; background: #000; image-rendering: auto; border-radius: 4px; min-height: 120px; }
+  #overview { width: 100%; max-width: 1400px; display: block; margin-top: 10px; border-radius: 4px; }
+  .info { margin: 10px 0; display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; }
+  .info .k { color: var(--dim); margin-right: 4px; }
+  .verdicts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .verdicts button { min-width: 140px; padding: 9px 14px; font-size: 14px; }
+  .verdicts button.vM.on { background: #1d3b24; border-color: var(--m); color: #aff5b4; }
+  .verdicts button.vN.on { background: #42201e; border-color: var(--n); color: #ffc1bc; }
+  .verdicts button.vU.on { background: #3d2f0f; border-color: var(--u); color: #f8e3a1; }
+  .verdicts kbd, .keys kbd { font: 12px var(--mono); background: #2a2f37; border-radius: 3px; padding: 0 5px; color: #fff; }
+  #comment { flex: 1; min-width: 220px; font-family: inherit; }
+  .keys { color: var(--dim); font-size: 12px; margin-top: 8px; }
+  .keys span { margin-right: 14px; white-space: nowrap; }
+  #saved { font-size: 12px; }
+  .hdr-counts .badge { margin-left: 8px; }
+  .pbar { width: 160px; height: 6px; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; width: min(760px, 94vw); padding: 18px 20px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { margin: 0 0 10px; font-size: 16px; }
+  .checks label { display: block; margin: 4px 0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a href="/#s4">← Home</a>
+  <h1 id="title">Check by eye</h1>
+  <span class="sub" id="folder"></span>
+  <span style="flex:1"></span>
+  <span class="hdr-counts" id="counts"></span>
+  <div class="bar pbar"><div id="pdone"></div></div>
+  <button id="open-copy" class="primary">Copy…</button>
+  <select id="lang" aria-label="Language / 语言 / 言語"><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option></select>
+</header>
+<div class="toolbar">
+  <div class="grp seg" id="f-verdict"><span>Show</span>
+    <button data-v="all" class="on">all</button><button data-v="unchecked">not checked</button>
+    <button data-v="M">M</button><button data-v="N">N</button><button data-v="U">U</button></div>
+  <div class="grp"><span>Camera</span><select id="f-camera"><option value="">all</option></select></div>
+  <div class="grp seg" id="f-sort"><span>Sort</span>
+    <button data-s="time" class="on">by time</button><button data-s="faint">faint first</button><button data-s="short">short first</button></div>
+  <span id="n-shown" class="hint"></span>
+</div>
+<div class="layout">
+  <div id="list"></div>
+  <div id="viewer">
+    <div id="empty" class="hint" hidden>No candidates with this filter.</div>
+    <div id="view">
+      <div class="tiles-head"><span id="h-prev">frame before</span><span><b>frame</b> <span id="h-cur"></span></span><span id="h-next">frame after</span></div>
+      <img id="strip" alt="frame before | frame | frame after">
+      <div class="info" id="info"></div>
+      <div class="verdicts">
+        <button class="vM" data-v="M"><kbd>M</kbd> meteor</button>
+        <button class="vN" data-v="N"><kbd>N</kbd> not a meteor</button>
+        <button class="vU" data-v="U"><kbd>U</kbd> uncertain</button>
+        <button data-v="" title="remove the verdict"><kbd>X</kbd> clear</button>
+        <input type="text" id="comment" placeholder="comment (optional), saved with the verdict" spellcheck="false">
+        <span id="saved" class="hint"></span>
+      </div>
+      <div class="keys">
+        <span><kbd>M</kbd> <kbd>N</kbd> <kbd>U</kbd> verdict and next</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> previous / next</span>
+        <span><kbd>F</kbd> whole frame</span>
+        <span><kbd>B</kbd> brighter <kbd>D</kbd> darker <kbd>0</kbd> normal</span>
+        <span><kbd>C</kbd> comment</span>
+      </div>
+      <div class="hint" style="margin-top:6px">Yellow ticks: the two ends of the streak, just beyond them. Grey ticks: the same place in the frames before and after.
+        A meteor shows in one frame only; a satellite or aircraft goes on in the frame before or after, or blinks.</div>
+      <img id="overview" hidden alt="whole frame">
+    </div>
+  </div>
+</div>
+
+<dialog id="copy">
+  <h2>Copy the meteor frames</h2>
+  <div class="hint">The original files of the chosen frames (the picture searched and its RAW files, unchanged) are copied
+    to the folder below. A frame is copied once, even when it has several meteors.</div>
+  <div class="checks" id="copy-checks" style="margin-top:10px"></div>
+  <div class="row"><label>Copy to</label><input type="text" id="dest" spellcheck="false"><button id="dest-browse">Browse…</button></div>
+  <div class="hint">Files copied by an earlier copy of this search that are no longer chosen are moved out of this folder,
+    to the results folder (not_meteor_frames). Other files in the folder are never touched.</div>
+  <div class="row" style="margin-top:10px"><button id="do-copy" class="primary">Copy</button><button id="close-copy">Close</button>
+    <span id="copy-status" class="hint"></span></div>
+  <pre class="log" id="copy-log" hidden></pre>
+</dialog>
+
+<script>
+// A script of this page that did not arrive (connection cut): load the page again, three times at most.
+addEventListener('error', e => {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return;
+  const n = Number(sessionStorage.getItem('again') || 0);
+  if (n < 3) { sessionStorage.setItem('again', n + 1); setTimeout(() => location.reload(), 500); }
+}, true);
+addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('again'), 5000));
+</script>
+<script src="/web/window.js"></script>
+<script src="/web/lang.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const DIR = new URLSearchParams(location.search).get('dir');
+let rows = [], shown = [], cur = 0, run = null, bright = 1, showOverview = false;
+const filt = {v: 'all', cam: '', sort: 'time'};
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(said(j.error || r.statusText));
+  return j;
+}
+const pic = (kind, key) => `/api/${kind}?dir=${encodeURIComponent(DIR)}&key=${encodeURIComponent(key)}`;
+const base = p => (p || '').split(/[\\/]/).pop();
+
+async function load() {
+  const d = await api('/api/candidates?dir=' + encodeURIComponent(DIR));
+  run = d.run; rows = d.rows;
+  rows.forEach((r, i) => { r.i = i; r.peak = parseFloat(r.peak_snr); r.len = parseFloat(r.length_px); });
+  $('folder').textContent = run.input;
+  const saved = JSON.parse(localStorage.getItem('review:' + DIR) || '{}');
+  if (saved.v) Object.assign(filt, saved);
+  syncButtons();
+  labels();
+  applyFilter(saved.key);
+  counts();
+}
+function labels() {                       // title and camera list, in the page's language
+  $('title').textContent = T('Check by eye') + ' · ' + run.name;
+  const cams = {};
+  rows.forEach(r => cams[r.camera] = (cams[r.camera] || 0) + 1);
+  $('f-camera').innerHTML = `<option value="">${T('all')}</option>` + Object.entries(cams).map(([c, n]) => `<option value="${esc(c)}">${esc(c)} (${n})</option>`).join('');
+  $('f-camera').value = filt.cam;
+}
+Lang.onChange = () => { if (run) { labels(); counts(); applyFilter(); } };
+
+function counts() {
+  const c = {M: 0, N: 0, U: 0, '': 0};
+  rows.forEach(r => c[r.verdict || '']++);
+  $('counts').innerHTML = `${T('{0} candidates', rows.length)} <span class="badge M">M ${c.M}</span><span class="badge N">N ${c.N}</span>` +
+    `<span class="badge U">U ${c.U}</span><span class="badge none">${T('not checked')} ${c['']}</span>`;
+  $('pdone').style.width = (100 * (rows.length - c['']) / Math.max(rows.length, 1)) + '%';
+}
+
+function syncButtons() {
+  document.querySelectorAll('#f-verdict button').forEach(b => b.classList.toggle('on', b.dataset.v === filt.v));
+  document.querySelectorAll('#f-sort button').forEach(b => b.classList.toggle('on', b.dataset.s === filt.sort));
+}
+
+function applyFilter(keepKey) {
+  const key = keepKey || (shown[cur] && shown[cur].key);
+  shown = rows.filter(r => (filt.v === 'all' || (filt.v === 'unchecked' ? !r.verdict : r.verdict === filt.v)) && (!filt.cam || r.camera === filt.cam));
+  const by = {time: (a, b) => a.time.localeCompare(b.time) || a.file.localeCompare(b.file) || a.i - b.i,
+              faint: (a, b) => a.peak - b.peak, short: (a, b) => a.len - b.len};
+  shown.sort(by[filt.sort]);
+  const k = shown.findIndex(r => r.key === key);
+  cur = k >= 0 ? k : 0;
+  $('n-shown').textContent = T('{0} shown', shown.length);
+  buildList();
+  show();
+}
+
+function itemHtml(r, k) {
+  return `<img loading="lazy" src="${pic('strip', r.key)}" alt="">
+    <div class="meta"><div><span class="badge ${r.verdict || 'none'}">${r.verdict || '·'}</span> <b>#${esc(r.id)}</b> ${esc(r.time.slice(5))}</div>
+    <div class="f hint" title="${esc(r.file)}">${esc(base(r.file))} · ${esc(r.camera)}</div>
+    <div class="hint">L ${Math.round(r.len)} px · S/N ${Math.round(r.peak)}</div></div>`;
+}
+function buildList() {
+  $('list').innerHTML = shown.map((r, k) => `<div class="item" data-k="${k}">${itemHtml(r, k)}</div>`).join('');
+  $('list').querySelectorAll('.item').forEach(el => el.onclick = () => { cur = +el.dataset.k; show(); });
+}
+function refreshItem(k) {
+  const el = $('list').querySelector(`.item[data-k="${k}"]`);
+  if (el) el.querySelector('.badge').outerHTML = `<span class="badge ${shown[k].verdict || 'none'}">${shown[k].verdict || '·'}</span>`;
+}
+
+function show() {
+  const r = shown[cur];
+  $('empty').hidden = !!r; $('view').hidden = !r;
+  document.querySelectorAll('#list .item').forEach(el => el.classList.toggle('cur', +el.dataset.k === cur));
+  if (!r) return;
+  const el = $('list').querySelector(`.item[data-k="${cur}"]`);
+  if (el) el.scrollIntoView({block: 'nearest'});
+  $('strip').src = pic('strip', r.key);
+  $('strip').style.filter = `brightness(${bright})`;
+  $('h-prev').textContent = r.prev_path ? T('frame before') + ' · ' + base(r.prev_path) : T('no frame before');
+  $('h-cur').textContent = base(r.file);
+  $('h-next').textContent = r.next_path ? T('frame after') + ' · ' + base(r.next_path) : T('no frame after');
+  const f = (k, v) => `<span><span class="k">${k && T(k)}</span>${v}</span>`;
+  $('info').innerHTML = f('', `<b>#${esc(r.id)}</b> (${T('{0} of {1}', cur + 1, shown.length)})`) + f('file', esc(r.file)) + f('camera', esc(r.camera)) +
+    f('time', esc(r.time)) + f('length', `${Math.round(r.len)} px`) + f('peak S/N', Math.round(r.peak)) + f('light', esc(r.light)) +
+    f('pieces', esc(r.pieces)) + f('sky', esc(T(r.sky_state || ''))) + (r.finder_note ? f('finder', esc(said(r.finder_note))) : '');
+  document.querySelectorAll('.verdicts button').forEach(b => b.classList.toggle('on', !!b.dataset.v && b.dataset.v === r.verdict));
+  $('comment').value = r.comment || '';
+  $('saved').textContent = r.kept && (r.kept[0] !== r.verdict || r.kept[1] !== r.comment) ? T('saving…') : r.verdict ? T('saved') : '';
+  $('overview').hidden = !showOverview;
+  if (showOverview) {
+    $('overview').src = pic('overview', r.key);
+    for (let k = 1; k <= 2; k++) if (shown[cur + k]) new Image().src = pic('overview', shown[cur + k].key);   // each needs its photo read again
+  }
+  for (let k = 1; k <= 3; k++) if (shown[cur + k]) new Image().src = pic('strip', shown[cur + k].key);   // read ahead
+  localStorage.setItem('review:' + DIR, JSON.stringify({...filt, key: r.key}));
+}
+
+let saving = null;                        // the marks on their way to the files: one request at a time; what waits meanwhile goes with the next one
+const waiting = new Map();                // (closing the page must not lose a long queue; the app's own window closes without asking the page)
+function setVerdict(v, advance = true) {
+  const r = shown[cur];
+  if (!r) return;
+  r.kept = r.kept || [r.verdict, r.comment];                       // what the files hold
+  [r.verdict, r.comment] = [v, v ? $('comment').value.trim() : ''];
+  waiting.set(r, [r.verdict, r.comment]);
+  marked(r);
+  if (advance && v && cur < shown.length - 1) cur++;               // the next candidate at once, not after the files are written
+  show();
+  saving = saving || save();
+}
+function marked(r) { const k = shown.indexOf(r); if (k >= 0) refreshItem(k); counts(); }
+async function save() {
+  while (waiting.size) {
+    const part = [...waiting];
+    waiting.clear();
+    try {
+      const res = await api('/api/verdict', {dir: DIR, marks: part.map(([r, [verdict, comment]]) => ({key: r.key, verdict, comment}))});
+      for (const [r, now] of part) r.kept = now;
+      const r = shown[cur];
+      if (res.warning) $('saved').innerHTML = `<span class="warn">${esc(said(res.warning))}</span>`;
+      else if (part.some(p => p[0] === r) && !waiting.has(r)) $('saved').textContent = r.verdict ? T('saved') : T('cleared');
+    } catch (e) {                          // back to the first candidate that was not saved; one that was marked again meanwhile is still on its way
+      const lost = part.map(p => p[0]).filter(r => !waiting.has(r)), k = shown.findIndex(r => lost.includes(r));
+      for (const r of lost) { [r.verdict, r.comment] = r.kept; marked(r); }
+      if (k >= 0) { cur = k; show(); }
+      if (lost.length) $('saved').innerHTML = `<span class="err">${T('not saved: {0}', esc(e.message))}</span>`;
+    }
+  }
+  saving = null;
+}
+addEventListener('pagehide', () => {      // left while marks wait: a browser still sends them (keepalive)
+  if (waiting.size) fetch('/api/verdict', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({dir: DIR, marks: [...waiting].map(([r, [verdict, comment]]) => ({key: r.key, verdict, comment}))})});
+});
+
+document.querySelectorAll('.verdicts button').forEach(b => b.onclick = () => setVerdict(b.dataset.v, !!b.dataset.v));
+document.querySelectorAll('#f-verdict button').forEach(b => b.onclick = () => { filt.v = b.dataset.v; syncButtons(); applyFilter(); });
+document.querySelectorAll('#f-sort button').forEach(b => b.onclick = () => { filt.sort = b.dataset.s; syncButtons(); applyFilter(); });
+$('f-camera').onchange = () => { filt.cam = $('f-camera').value; applyFilter(); };
+$('comment').onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); $('comment').blur(); } };
+
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea, dialog') || e.ctrlKey || e.altKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'm' || k === 'n' || k === 'u') setVerdict(k.toUpperCase());
+  else if (k === 'x') setVerdict('', false);
+  else if (k === 'arrowright' || k === 'j' || k === ' ') { if (cur < shown.length - 1) { cur++; show(); } }
+  else if (k === 'arrowleft' || k === 'k') { if (cur > 0) { cur--; show(); } }
+  else if (k === 'home') { cur = 0; show(); }
+  else if (k === 'end') { cur = shown.length - 1; show(); }
+  else if (k === 'f') { showOverview = !showOverview; show(); }
+  else if (k === 'b' || k === '+' || k === '=') { bright = Math.min(bright * 1.3, 6); show(); }
+  else if (k === 'd' || k === '-') { bright = Math.max(bright / 1.3, 0.3); show(); }
+  else if (k === '0') { bright = 1; show(); }
+  else if (k === 'c') { e.preventDefault(); $('comment').focus(); }
+  else return;
+  e.preventDefault();
+});
+
+// ---------------------------------------------------------------- copy
+$('open-copy').onclick = () => {
+  const c = {M: 0, N: 0, U: 0, '': 0}, fr = {M: new Set(), N: new Set(), U: new Set(), '': new Set()};
+  rows.forEach(r => { c[r.verdict || '']++; fr[r.verdict || ''].add(r.file); });
+  const opt = (v, label, on) => `<label><input type="checkbox" value="${v}" ${on ? 'checked' : ''}> ${label}: ${T('{0} candidates in {1} frames', c[v === 'unchecked' ? '' : v], fr[v === 'unchecked' ? '' : v].size)}</label>`;
+  $('copy-checks').innerHTML = opt('M', `<span class="badge M">M</span> ${T('meteor')}`, true) + opt('U', `<span class="badge U">U</span> ${T('uncertain')}`, true) +
+    opt('unchecked', T('not checked yet'), false) + opt('N', `<span class="badge N">N</span> ${T('not a meteor')}`, false);
+  $('dest').value = run.copy_to && !run.copy_to.endsWith('meteor_frames') ? run.copy_to : (run.default_copy_to || '');
+  $('copy-status').textContent = c[''] ? T('{0} candidates are not checked yet.', c['']) : '';
+  $('copy-log').hidden = true; $('copy-log').textContent = '';
+  $('copy').showModal();
+};
+$('close-copy').onclick = () => $('copy').close();
+$('dest-browse').onclick = async () => {
+  const r = await api('/api/browse', {initial: $('dest').value, title: T('Choose the folder for the copies')});
+  if (r.folder) $('dest').value = r.folder;
+};
+$('do-copy').onclick = async () => {
+  const include = [...$('copy-checks').querySelectorAll('input:checked')].map(i => i.value);
+  try {
+    await saving;                          // the last marks count too
+    await api('/api/copy', {dir: DIR, dest: $('dest').value.trim(), include});
+    $('do-copy').disabled = true; $('copy-log').hidden = false;
+    pollCopy();
+  } catch (e) { $('copy-status').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+async function pollCopy() {
+  const {job} = await api('/api/job?lines=40');
+  $('copy-log').textContent = job.log.join('\n');
+  $('copy-log').scrollTop = 1e9;
+  $('copy-status').innerHTML = job.status === 'running' ? T('copying…') :
+    `<span class="${job.status === 'finished' ? 'ok' : 'err'}">${esc(T(job.status))}</span>`;
+  if (job.status === 'running') setTimeout(pollCopy, 1000);
+  else { $('do-copy').disabled = false; const d = await api('/api/run?dir=' + encodeURIComponent(DIR)); run = Object.assign(run, d); }
+}
+
+load().catch(e => { document.body.insertAdjacentHTML('beforeend', `<div class="card err" style="margin:20px">${esc(e.message)}</div>`); });
+</script>
+</body>
+</html>

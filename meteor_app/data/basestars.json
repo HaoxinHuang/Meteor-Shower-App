@@ -1,0 +1,10 @@
+{
+ "stars": 82790,
+ "depth_V": 9.0,
+ "epoch": 2025.0,
+ "made": "2026-12-22",
+ "source": "HYG star database v4.0, David Nash, https://github.com/astronexus/HYG-Database",
+ "licence": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+ "changes": "stars to V 9 only; proper motion applied to 2025; stars closer than 30 arcsec joined to one; made by a script (version 2)",
+ "note": "J2000 unit vectors v (N, 3), V magnitude m (N,), brightest first. Used for the base picture (basemap.py). The credit and licence must stay with this list and with any file made from it."
+}

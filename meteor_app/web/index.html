@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meteor App</title>
+<link rel="stylesheet" href="/web/app.css">
+<link rel="icon" href="/web/icon.png">
+</head>
+<body class="app">
+<header class="top">
+  <h1>Meteor App</h1>
+  <span class="sub">find the meteor frames, check them, place the meteors on your picture</span>
+  <span style="flex:1"></span>
+  <span class="run-name" id="hdr-run" title="results folder"></span>
+  <span id="job-chip" class="warn"></span>
+  <select id="lang" aria-label="Language / 语言 / 言語"><option value="en">English</option><option value="zh">中文</option><option value="ja">日本語</option></select>
+</header>
+<div class="shell">
+<nav class="stages" id="nav">
+  <div class="grp">Find the meteors</div>
+  <a href="#s1"><span class="num">1</span><span class="nm">Photo folder</span><span class="st" id="st-s1"></span></a>
+  <a href="#s2"><span class="num">2</span><span class="nm">Scan</span><span class="st" id="st-s2"></span></a>
+  <a href="#s3"><span class="num">3</span><span class="nm">Search</span><span class="st" id="st-s3"></span></a>
+  <a href="#s4"><span class="num">4</span><span class="nm">Check by eye, copy</span><span class="st" id="st-s4"></span></a>
+  <div class="grp">Place them on your picture</div>
+  <a href="#s5"><span class="num">5</span><span class="nm">Lenses and meteor tracks</span><span class="st" id="st-s5"></span></a>
+  <a href="#s6a"><span class="num">6a</span><span class="nm">Base picture</span><span class="st" id="st-s6a"></span></a>
+  <a href="#s6b"><span class="num">6b</span><span class="nm">Quick test of the glow</span><span class="st" id="st-s6b"></span></a>
+  <a href="#s6c"><span class="num">6c</span><span class="nm">Meteors on the picture</span><span class="st" id="st-s6c"></span></a>
+</nav>
+<main class="stage-area" id="area">
+
+<!-- ======================================================================= 1 -->
+<section class="stage" id="s1" hidden>
+  <h2 class="title"><span class="step">1</span>Photo folder</h2>
+  <div class="card">
+    <div class="row">
+      <label for="folder">Photos</label>
+      <input type="text" id="folder" placeholder="for example D:\Photos\Geminids" spellcheck="false">
+      <button id="browse">Browse…</button>
+    </div>
+    <div class="row">
+      <label for="run">Results</label>
+      <input type="text" id="run" spellcheck="false">
+      <button id="browse-run">Browse…</button>
+    </div>
+    <div class="hint">Any camera, RAW or JPEG, subfolders included; a folder may mix cameras. The photo folder is only read.
+      Tables, review pictures, logs and the meteor layer go to the results folder.</div>
+    <div id="plan" class="hint" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h2>Earlier searches</h2>
+    <div id="runs" class="hint">…</div>
+  </div>
+  <div class="card">
+    <h2>Known limits</h2>
+    <ul class="limits">
+      <li>The search looks at the picture that the camera stores in each RAW file. When it is missing or small (under 1500 px: DNG files of Adobe programs, some drones and phones), the app develops the RAW data itself. This takes longer and finds fewer faint meteors (in a test 23 of the 32 that it finds in the cameras' own pictures).</li>
+      <li>Tested with the RAW files of Olympus, Canon, Nikon and Sony cameras. Other brands (Fujifilm, Panasonic, Pentax, Leica, Hasselblad, phones, drones and more) are read with the same library, LibRaw, but were not tried with real meteor photos. HEIF pictures (.heic, .hif) are not read: export them as JPEG.</li>
+      <li>The previews of the Olympus, Canon and Sony carry no serial number: cameras are told apart by model. Two bodies of one model must be in separate subfolders (the scan warns when frames of one model overlap in time).</li>
+      <li>The finder was tuned on an Olympus 8 mm fisheye. It was not tried on star trackers, telephoto lenses and moonlit skies.</li>
+      <li>The check by eye takes time: the Olympus card gave 1419 candidates, of which 685 were real (the others: satellites, light painting, noise).</li>
+      <li>Lengths are in pixels of each camera's preview in steps 1–4; lengths in degrees on the sky come in step 5, from each camera's lens.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ======================================================================= 2 -->
+<section class="stage" id="s2" hidden>
+  <h2 class="title"><span class="step">2</span>Scan</h2>
+  <div class="card">
+    <div class="hint">Reads the camera data of every picture: cameras, times, preview sizes, sessions. Nothing is searched yet.</div>
+    <div class="row"><button id="scan" class="primary">Scan the folder</button></div>
+    <div id="scan-out"></div>
+  </div>
+</section>
+
+<!-- ======================================================================= 3 -->
+<section class="stage" id="s3" hidden>
+  <h2 class="title"><span class="step">3</span>Search</h2>
+  <div class="card">
+    <div class="row">
+      <label>Time range</label>
+      <input type="datetime-local" id="t-start" step="1"> <span class="hint">to</span>
+      <input type="datetime-local" id="t-end" step="1">
+      <span class="hint">camera time; leave empty for all frames</span>
+    </div>
+    <div class="hint" id="t-range" style="margin-left:118px"></div>
+    <details>
+      <summary>More settings</summary>
+      <div class="row"><label for="workers">Workers</label><input type="number" id="workers" min="0" max="27" value="0">
+        <span class="hint">0 = automatic: number of logical processors − 1, at most 12, fewer when memory is short</span></div>
+      <div class="row"><label for="max-sky">Twilight level</label><input type="number" id="max-sky" value="40" step="1">
+        <span class="hint">sky level (0–255) above which a frame counts as twilight and is not searched</span></div>
+      <div class="row"><label for="min-share">Cloud share</label><input type="number" id="min-share" value="0.10" step="0.01">
+        <span class="hint">a frame with fewer stars than this share of its session's good frames counts as cloudy</span></div>
+    </details>
+    <div class="row">
+      <button id="search" class="primary" disabled>Start the search</button>
+      <span id="search-hint" class="hint"></span>
+    </div>
+    <div class="hint">The running job, its progress and its log are shown at the bottom of the window, on every stage. A job goes on when this page is closed; open the app again to see it.</div>
+  </div>
+</section>
+
+<!-- ======================================================================= 4 -->
+<section class="stage" id="s4" hidden>
+  <h2 class="title"><span class="step">4</span>Check by eye, then copy</h2>
+  <div class="card">
+    <div id="review-out" class="hint">No search in this results folder yet.</div>
+    <div class="row"><a id="open-review" class="button primary" href="#" target="_blank" hidden>Open the review page</a></div>
+    <div class="hint">The review page opens in a new tab or window: mark each candidate M (meteor), N (not a meteor) or U (unsure),
+      then copy the frames with meteors from there.</div>
+    <div id="copy-out"></div>
+  </div>
+</section>
+
+<!-- ======================================================================= 5 -->
+<section class="stage" id="s5" hidden>
+  <h2 class="title"><span class="step">5</span>Lenses and meteor tracks</h2>
+  <div class="card">
+    <h2>Lens of every camera · meteors from the RAW files</h2>
+    <div class="hint">First each camera's lens (type and focal length) is found from the stars of a few of its frames.
+      Then the app finds each meteor frame's pointing from its own stars and cuts every meteor out of the RAW data (linear light).
+      Without RAW files it uses the JPEG or TIFF pictures: the place is as exact, the brightness less so. Both are needed once per results folder. The meteors used are those marked M (or U) in step 4.</div>
+    <div class="row"><button id="do-lenses">Find the lenses</button><button id="do-measure">Measure the meteors</button>
+      <label style="width:auto;min-width:0"><input type="checkbox" id="redo"> measure again from scratch</label></div>
+    <div id="lenses-out"></div>
+    <div id="measure-out" class="hint"></div>
+  </div>
+  <div class="card">
+    <h2>Sort the meteors</h2>
+    <div class="hint">Shower: every meteor is compared with all showers active on its night (list of the International Meteor
+      Organization). It fits a shower when its path, drawn backwards, passes within 3° of the shower's radiant (more for slow
+      showers). A few other meteors always fit by chance. Duplicates: the same meteor seen by two cameras
+      (same great circle, overlapping arcs, times within the exposures once the cameras' clock offsets are taken out).
+      Which meteors go on the picture is chosen in 6c, while you watch the picture.</div>
+    <div class="row"><button id="do-select" class="primary">Sort the meteors</button></div>
+    <div id="select-out" class="hint"></div>
+  </div>
+</section>
+
+<!-- ======================================================================= 6a -->
+<section class="stage" id="s6a" hidden>
+  <h2 class="title"><span class="step">6a</span>Base picture</h2>
+  <div class="card">
+    <div class="hint">Your edited picture (TIFF 8 or 16 bit, PNG or JPEG): one frame, a crop, a stack or a stitched panorama.
+      Its sky coordinates are found from its own stars, tile by tile; no projection type is assumed.
+      The blind solve looks for patterns of four stars a few degrees apart, so it needs no lens model and also works on stitched
+      panoramas. If it fails (a crop narrower than about 5°), press Show it, pick two bright stars in the zoom window and name them.</div>
+    <div class="row">
+      <label for="base">Base</label>
+      <input type="text" id="base" spellcheck="false" placeholder="for example D:\edits\geminids_base.tif">
+      <button id="browse-base">Browse…</button>
+      <button id="show-base">Show it</button>
+    </div>
+    <div id="click-help" class="hint" hidden>Pick two bright stars you can name, in clear sky away from the edges: the solve starts
+      from the stars around a picked star (the second one is the spare). Move over the overview: the zoom window follows.
+      Click the overview to hold the zoom window there, then click the star in the zoom window: the app finds its centre.
+      Then type or choose its name.</div>
+    <div id="picker" hidden></div>
+    <div id="stars-list"></div>
+    <datalist id="star-names"></datalist>
+    <div class="row">
+      <button id="do-base" class="primary">Solve the base (blind)</button>
+      <button id="do-base-clicks" disabled>Solve with the two picked stars</button>
+    </div>
+    <div id="base-out" class="hint"></div>
+    <img id="base-check" class="pic" hidden alt="solved tiles and named stars">
+  </div>
+</section>
+
+<!-- ======================================================================= 6b and 6c (one layout) -->
+<section class="stage wide" id="s6" data-mode="full" hidden>
+  <div class="ctl" id="ctl">
+   <div class="sec only-quick" id="sec-quick">
+    <h3>Quick test</h3>
+    <div class="hint">The brightest meteors (light per degree of trail) among those the filter of 6c keeps, placed with the glow
+      sizes below, and shown with the same brightness scale as the full layer of 6c. The sizes,
+      strengths, saturation, brightness and stretch are shared with 6c: when you like the test, build the full layer there.
+      Press the button below for the first test, and after a change of the filter or the number.</div>
+    <div class="frow"><span>Meteors</span><span><input type="number" id="q-n" min="1" max="300" step="1" value="30" style="width:66px">
+      <span id="q-from" class="n"></span></span></div>
+    <div id="quick-out" class="hint"></div>
+    <div class="row" id="q-nav" hidden><button id="q-prev" title="previous test meteor">◀</button><span id="q-pos" class="hint"></span>
+      <button id="q-next" title="next test meteor">▶</button><button id="q-all">Whole picture</button></div>
+    <div id="q-info" class="hint"></div>
+   </div>
+   <div class="sec only-full" id="sec-meteors">
+    <h3>Meteors</h3>
+    <div id="pick-count" class="counts"></div>
+    <div id="filters">
+      <div class="frow"><span>Shower</span><span><select id="shower-code" title="the showers active on the nights of your photos, with the number of meteors that fit"></select>
+        <div id="shower-note" class="n"></div></span></div>
+      <div class="frow"><span>Show</span><span class="opts">
+        <label><input type="radio" name="shower" value="shower"> this shower</label>
+        <label><input type="radio" name="shower" value="other"> others</label>
+        <label><input type="radio" name="shower" value="both" checked> both</label></span></div>
+      <div class="frow"><span>Length</span><span>from <input type="number" id="min-deg" value="0" min="0" step="0.5" style="width:58px">
+        to <input type="number" id="max-deg" value="0" min="0" step="0.5" style="width:58px"> deg <span class="n">(0: no limit)</span></span></div>
+      <div class="srow" title="leave out the faintest share of all sorted meteors, by light per degree of trail (one unit for all cameras)"><img class="ic" src="/web/s_bright.png" alt=""><label for="bright">Leave out faintest</label>
+        <input type="range" id="bright" min="0" max="95" step="1" value="0"><span><input type="number" id="bright-n" min="0" max="95" step="1" value="0" style="width:44px"> %</span></div>
+      <div class="frow"><span>Cameras</span><span class="opts" id="f-bodies"></span></div>
+      <div class="frow"><span>Nights</span><span class="opts" id="f-nights"></span></div>
+      <div class="frow"><span>Other</span><span class="opts wrap">
+        <label><input type="checkbox" id="dedupe" checked> one view of a meteor seen twice (the longest)</label>
+        <label><input type="checkbox" id="drop-edge"> leave out meteors cut by the frame edge</label></span></div>
+      <div class="row"><button id="f-reset">All meteors</button></div>
+    </div>
+    <svg id="len-hist" width="340" height="110" hidden></svg>
+   </div>
+   <div class="sec" id="sec-strength">
+    <h3>Strength and colour of the parts</h3>
+    <div class="hint">Small pictures: left half = slider to the left, right half = slider to the right.</div>
+    <div class="srow" title="Light of the meteor itself. 0 = only the glow, 1 = as built, more = brighter."><img class="ic" src="/web/s_w-trail.png" alt=""><label for="w-trail">Meteor trail</label><input type="range" id="w-trail" min="0" max="2" step="0.05" value="1"><input type="number" id="w-trail-n" min="0" max="10" step="0.05" value="1"></div>
+    <div class="srow" title="Light of the narrow glow along the trail. 0 = none, 1 = approved."><img class="ic" src="/web/s_w-core.png" alt=""><label for="w-core">Core glow</label><input type="range" id="w-core" min="0" max="4" step="0.05" value="1"><input type="number" id="w-core-n" min="0" max="20" step="0.05" value="1"></div>
+    <div class="srow" title="Light of the wide, soft glow around the meteor. 0 = none, 1 = approved."><img class="ic" src="/web/s_w-halo.png" alt=""><label for="w-halo">Halo glow</label><input type="range" id="w-halo" min="0" max="4" step="0.05" value="1"><input type="number" id="w-halo-n" min="0" max="20" step="0.05" value="1"></div>
+    <div class="srow" title="Colour of the two glows. 0 = grey, 1 = approved, more = stronger colour. The trail keeps its colour."><img class="ic" src="/web/s_sat.png" alt=""><label for="sat">Glow saturation</label><input type="range" id="sat" min="0" max="3" step="0.05" value="1"><input type="number" id="sat-n" min="0" max="10" step="0.05" value="1"></div>
+   </div>
+   <div class="sec" id="sec-display">
+    <h3>Display</h3>
+    <div class="srow" title="Makes all meteors darker or brighter, trail and glow together."><img class="ic" src="/web/s_gain.png" alt=""><label for="gain">Brightness</label><input type="range" id="gain" min="-2.3" max="1.6" step="0.01" value="0"><input type="number" id="gain-n" min="0.1" max="5" step="0.05" value="1"></div>
+    <div class="srow" title="Below 1 lifts the faint glow and faint meteors; above 1 leaves only the bright parts."><img class="ic" src="/web/s_gamma.png" alt=""><label for="gamma">Stretch</label><input type="range" id="gamma" min="0.3" max="1.5" step="0.01" value="1"><input type="number" id="gamma-n" min="0.3" max="1.5" step="0.01" value="1"></div>
+    <div class="row"><label style="min-width:0"><input type="checkbox" id="layer-only"> layer only (no base)</label>
+      <button id="glow-reset" title="trail, core and halo strength 1, glow saturation 1, brightness 1, stretch 1">Approved values</button></div>
+   </div>
+   <div class="sec" id="sec-size">
+    <h3><span class="only-full">Glow size · needs a new build</span><span class="only-quick">Glow size · shows after 1–3 s</span></h3>
+    <div class="srow" title="Width of the narrow glow. 1 = approved."><img class="ic" src="/web/s_s-core.png" alt=""><label for="s-core">Core glow size</label><input type="range" id="s-core" min="0.25" max="3" step="0.05" value="1"><input type="number" id="s-core-n" min="0.25" max="3" step="0.05" value="1"></div>
+    <div class="srow" title="Width of the wide, soft glow. 1 = approved."><img class="ic" src="/web/s_s-halo.png" alt=""><label for="s-halo">Halo glow size</label><input type="range" id="s-halo" min="0.25" max="3" step="0.05" value="1"><input type="number" id="s-halo-n" min="0.25" max="3" step="0.05" value="1"></div>
+    <div class="hint">1 = the approved double glow: a narrow Gaussian core (σ 1.5 px for a median meteor) and a wide Moffat halo (a = 7 px),
+      both widest in the middle of the trail and growing a little with the meteor's brightness.</div>
+    <div class="row only-quick"><button id="do-quick" class="primary">Test the glow</button></div>
+    <div class="row only-full"><button id="do-layer" class="primary">Build the layer</button></div>
+    <div id="build-note" class="hint"></div>
+    <div id="layer-out" class="hint only-full" style="margin-top:4px"></div>
+   </div>
+   <div class="sec only-full" id="sec-export">
+    <h3>Export</h3>
+    <div class="frow"><span>Background</span><span class="opts">
+      <label title="RGB picture: the meteors on black"><input type="radio" name="exp-bg" value="black" checked> black</label>
+      <label title="RGB picture with transparency: empty sky is fully clear"><input type="radio" name="exp-bg" value="transparent"> transparent</label></span></div>
+    <div class="frow"><span>File name</span><span class="namebox"><input type="text" id="exp-name" spellcheck="false"
+      placeholder="empty: a name from the settings"><span class="n">.tif</span>
+      <button id="exp-suggest" title="a name from the meteor filter, for example geminids_120meteors">Suggest</button></span></div>
+    <div class="row"><button id="do-export" class="primary">Write the 16-bit TIFF layer</button></div>
+    <div class="hint">The meteors shown, with the strengths, saturation, brightness and stretch shown, as one layer the size of the base.
+      <span id="exp-bg-hint"></span> A list of the meteors used is written next to it (.json).</div>
+    <div id="export-out" class="hint" style="margin-top:4px"></div>
+    <div class="row"><a id="open-check" href="#" target="_blank" hidden>check sheet (crops at full size)</a></div>
+   </div>
+  </div>
+  <div class="viewer">
+    <div class="vbar">
+      <span class="zoom" id="v-zoom"></span>
+      <button id="v-fit" title="whole picture">Fit</button>
+      <button id="v-100" title="one photo pixel = one screen pixel">100 %</button>
+      <span id="v-note" class="hint"></span>
+      <span style="flex:1"></span>
+      <span id="v-time" class="hint"></span>
+    </div>
+    <div class="vwrap" id="v-wrap">
+      <canvas id="v-canvas"></canvas>
+      <div class="vbusy" id="v-busy" hidden></div>
+      <div class="empty" id="v-empty">No meteor layer yet: solve the base picture (6a), then build the layer (left, under Glow size).</div>
+    </div>
+    <div class="vhint">Drag to move, mouse wheel to zoom, double-click for 100 % there (again: whole picture).
+      Below 100 % the picture is an approximate overview; judge the look at 100 % or more.</div>
+  </div>
+</section>
+
+</main>
+</div>
+<footer class="jobbar" id="jobbar" hidden>
+  <div class="row">
+    <span id="job-label"></span>
+    <div class="bar" id="prog-row" hidden><div id="prog"></div></div><span id="prog-text" class="hint"></span>
+    <span style="flex:1"></span>
+    <span id="job-time" class="hint"></span>
+    <button id="log-toggle">Log</button>
+    <button id="stop" class="danger" hidden>Stop the job</button>
+  </div>
+  <pre class="log" id="log" hidden></pre>
+</footer>
+<script>
+// A script of this page that did not arrive (connection cut): load the page again, three times at most.
+addEventListener('error', e => {
+  if (!e.target || e.target.tagName !== 'SCRIPT') return;
+  const n = Number(sessionStorage.getItem('again') || 0);
+  if (n < 3) { sessionStorage.setItem('again', n + 1); setTimeout(() => location.reload(), 500); }
+}, true);
+addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('again'), 5000));
+</script>
+<script src="/web/window.js"></script>
+<script src="/web/lang.js"></script>
+<script src="/web/starpick.js"></script>
+<script src="/web/viewer.js"></script>
+<script src="/web/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+METEOR APP for Mac          中文：使用说明.txt          日本語：はじめにお読みください.txt
+
+Finds the meteors in a night of photos, lets you check them by eye, and places them on your finished sky picture
+at the right position among the stars. The result is one 16-bit TIFF layer for Photoshop or another editor.
+
+
+START
+
+1. Double-click the ZIP to unpack it (Safari does this by itself).
+2. Drag "Meteor App" into the folder Applications. Do this before the first start.
+3. Open it. The first time macOS says that it cannot check the app, because it has no paid signature from Apple.
+   If you downloaded it from https://github.com/HaoxinHuang/Meteor-Shower-App
+   or trust the person who gave it to you:
+     macOS 15 or newer     Press "Done". Open System Settings > Privacy & Security, go down to "Meteor App was blocked"
+                           and press "Open Anyway". Confirm with "Open Anyway" and your password or Touch ID.
+     macOS 12, 13, 14      Click the app with the right mouse button (or hold Control), choose "Open", then "Open" again.
+   This is needed only once.
+4. The app opens in a window of its own; the first start takes longer. The language is chosen at the top right:
+   English, 中文, 日本語.
+5. Close the window to end the app. A job that is still running goes on; start the app again to see it.
+
+You need a Mac with an Apple chip (M1 or newer) and macOS 12.3 or newer. Nothing else must be installed.
+
+macOS asks when the app first opens your photos or writes its results ("Meteor App would like to access files ..."): press
+"Allow" or "OK". Without this the app cannot read the photos. To change the answer later:
+System Settings > Privacy & Security > Files and Folders > Meteor App.
+
+
+TEST YOUR MAC FIRST
+
+Choose "Test this Mac..." in the menu "Meteor App" at the top left of the screen. The test makes its own artificial photos, runs
+every stage and opens a window for some seconds. It takes a few minutes. Then a report opens. It lies on your desktop as
+"Meteor App test <date>.txt" and holds no names and no photos. If a check failed,
+please report it at https://github.com/HaoxinHuang/Meteor-Shower-App/issues and add this file.
+
+
+THE STAGES (menu on the left)
+
+1  Photo folder       a folder of night photos, RAW or JPEG; several cameras in one folder are fine
+2  Scan               lists the cameras, times and picture sizes
+3  Search             looks for meteors; about 0.1 seconds per photo on a fast computer, longer on others
+4  Check by eye       mark each candidate M (meteor), N (no meteor) or U (unsure); then copy the photos with meteors
+5  Lenses, tracks     finds each camera's lens from the stars, cuts the meteors out of the RAW files, sorts them
+6a Base picture       your finished sky picture (TIFF, PNG or JPEG; also a stitched panorama); its stars are identified
+6b Quick test         tries the glow on the brightest meteors
+6c Meteors            choose the meteors, set brightness and glow while you watch, then write the TIFF layer
+
+In Photoshop: put the layer above your picture. Black background: blend mode Screen. Transparent background: Screen or Normal.
+
+Every slider has a small picture: its left half shows the slider at the left end, its right half at the right end.
+
+The sorting knows 35 meteor showers of the whole year (list of the International Meteor Organization). In 6c you choose
+the shower. A few meteors always fit a shower by chance; the app tells how many.
+
+
+CAMERAS
+
+RAW files of all usual brands, JPEG and TIFF. Tested with Olympus, Canon, Nikon and Sony; other brands are read with
+the same library (LibRaw) but were not tried with real meteor photos. Keep the RAW files if you can: with JPEG alone the
+place of the meteors is as exact, their brightness less so. HEIF pictures (.heic, .hif) must be exported as JPEG first.
+
+
+AN AI ASSISTANT CAN USE THE APP
+
+An AI assistant that can run commands on your Mac can do the stages for you. Tell it: "Read AI_GUIDE.md in the Meteor App
+folder and use the app for me", and name your photo folder and your sky picture. The app itself sends nothing to the
+internet, but an AI service on the internet sees the small pictures it looks at.
+
+
+WHERE THE RESULTS ARE
+
+In the folder "Meteor App" in your user folder (Finder: menu Go > Home), one folder for each photo folder, unless you choose
+another results folder in stage 1. The TIFF layers are in its subfolder "compose".
+A very large panorama needs several GB there. If your Mac has little space, choose a results folder on another drive.
+Very large base pictures (400 megapixels) need about 5 GB of free memory; normal pictures need much less.
+
+Your photos are only read, never changed, and the app sends nothing to the internet.
+While a job runs, the Mac does not go to sleep by itself. Closing the lid still stops it for that time.
+
+To remove the app: move it to the Trash. Its settings are in two small folders (Finder: menu Go > Go to Folder):
+~/Library/Application Support/MeteorApp and ~/Library/WebKit/app.meteorapp.MeteorApp
+
+
+IF SOMETHING DOES NOT WORK
+
+- "Meteor App is damaged": the ZIP was not loaded or unpacked completely. Delete the app and unpack the ZIP again with a
+  double-click. If the message stays, please report it at
+  https://github.com/HaoxinHuang/Meteor-Shower-App/issues
+- Nothing happens after the double-click: open the program Terminal, paste this line and press Return. It runs the test
+  without the window of the app and writes the same report:
+  "/Applications/Meteor App.app/Contents/MacOS/Meteor App" selftest
+- The photo folder seems empty or cannot be read: allow the access, see above. A memory card or an external drive has its own question.
+- The app stops with a message: please report it on the same page and add the file error.txt from
+  ~/Library/Application Support/MeteorApp. New versions are on that page too.
+- The base picture is not solved: it needs visible stars that are points. Press "Show it", pick two bright stars you know
+  and name them, then solve again.
+- A meteor is not placed: it lies outside the solved sky of the base picture, or there are too few stars near it.
+- No own window appears: the app then uses your web browser and shows a small message with "Quit".
+- The log of every job is shown with the button "Log" at the bottom of the window (in English).
+
+
+LICENCES
+
+Meteor App: MIT licence. See LICENSES.txt. Star data: HYG database v4.0 by David Nash, CC BY-SA 4.0.

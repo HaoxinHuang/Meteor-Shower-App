@@ -1,0 +1,79 @@
+METEOR APP          中文：使用说明.txt          日本語：はじめにお読みください.txt
+
+Finds the meteors in a night of photos, lets you check them by eye, and places them on your finished sky picture
+at the right position among the stars. The result is one 16-bit TIFF layer for Photoshop or another editor.
+
+
+START
+
+1. Unpack the whole ZIP into a folder of your own (for example Documents\Meteor App). Do not start it inside the ZIP.
+2. Double-click "Meteor App.exe".
+   Windows may say "Windows protected your PC", because the program has no paid signature.
+   If you downloaded it from https://github.com/HaoxinHuang/Meteor-Shower-App
+   or trust the person who gave it to you: "More info", then "Run anyway".
+3. The app opens in a window of its own. The language is chosen at the top right: English, 中文, 日本語.
+4. Close the window to end the app. A job that is still running goes on; start the app again to see it.
+
+You need Windows 10 or 11 (64 bit). Python is not needed. meteor_worker.exe and "Meteor App.exe.config"
+belong to the app; keep all files together.
+
+
+THE STAGES (menu on the left)
+
+1  Photo folder       a folder of night photos, RAW or JPEG; several cameras in one folder are fine
+2  Scan               lists the cameras, times and picture sizes
+3  Search             looks for meteors; about 0.1 seconds per photo on a fast PC, longer on others
+4  Check by eye       mark each candidate M (meteor), N (no meteor) or U (unsure); then copy the photos with meteors
+5  Lenses, tracks     finds each camera's lens from the stars, cuts the meteors out of the RAW files, sorts them
+6a Base picture       your finished sky picture (TIFF, PNG or JPEG; also a stitched panorama); its stars are identified
+6b Quick test         tries the glow on the brightest meteors
+6c Meteors            choose the meteors, set brightness and glow while you watch, then write the TIFF layer
+
+In Photoshop: put the layer above your picture. Black background: blend mode Screen. Transparent background: Screen or Normal.
+
+Every slider has a small picture: its left half shows the slider at the left end, its right half at the right end.
+
+The sorting knows 35 meteor showers of the whole year (list of the International Meteor Organization). In 6c you choose
+the shower. A few meteors always fit a shower by chance; the app tells how many.
+
+
+CAMERAS
+
+RAW files of all usual brands, JPEG and TIFF. Tested with Olympus, Canon, Nikon and Sony; other brands are read with
+the same library (LibRaw) but were not tried with real meteor photos. Keep the RAW files if you can: with JPEG alone the
+place of the meteors is as exact, their brightness less so. HEIF pictures (.heic, .hif) must be exported as JPEG first.
+
+
+AN AI ASSISTANT CAN USE THE APP
+
+An AI assistant that can run commands on your PC can do the stages for you. Tell it: "Read AI_GUIDE.md in the Meteor App
+folder and use the app for me", and name your photo folder and your sky picture. The app itself sends nothing to the
+internet, but an AI service on the internet sees the small pictures it looks at.
+
+
+WHERE THE RESULTS ARE
+
+In C:\Users\<your name>\Meteor App\<name of the photo folder>, unless you choose another results folder in stage 1.
+The TIFF layers are in its subfolder "compose".
+A very large panorama needs several GB there. If drive C: is small, choose a results folder on another drive.
+Very large base pictures (400 megapixels) need about 5 GB of free memory; normal pictures need much less.
+
+Your photos are only read, never changed, and the app sends nothing to the internet.
+Settings are kept in %LOCALAPPDATA%\MeteorApp. To remove the app, delete its folder and that folder.
+
+
+IF SOMETHING DOES NOT WORK
+
+- The base picture is not solved: it needs visible stars that are points. Press "Show it", pick two bright stars you know
+  and name them, then solve again.
+- A meteor is not placed: it lies outside the solved sky of the base picture, or there are too few stars near it.
+- The app does not start: look at %LOCALAPPDATA%\MeteorApp\error.txt.
+- No own window appears: the app then uses your web browser and shows a small window with "Quit".
+- The log of every job is shown with the button "Log" at the bottom of the window (in English).
+- Something else: please report it at https://github.com/HaoxinHuang/Meteor-Shower-App/issues
+  New versions are on the same page.
+
+
+LICENCES
+
+Meteor App: MIT licence. See LICENSES.txt. Star data: HYG database v4.0 by David Nash, CC BY-SA 4.0.

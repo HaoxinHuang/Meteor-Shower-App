@@ -1,0 +1,116 @@
+[
+ {
+  "file": "numpy-2.4.6-cp313-cp313-macosx_11_0_arm64.whl",
+  "bytes": 14693902,
+  "sha256": "bf162abab1c1a736333192707cef898e735a5ca00f38f27eeedf44b39d9e85eb",
+  "url": "https://files.pythonhosted.org/packages/1b/30/a80189bcc7f5e4258b3fbc3968d909d1756f54d023299ecc39ad6fdb9ef8/numpy-2.4.6-cp313-cp313-macosx_11_0_arm64.whl"
+ },
+ {
+  "file": "scipy-1.18.0-cp313-cp313-macosx_12_0_arm64.whl",
+  "bytes": 28663303,
+  "sha256": "5efe260f69417b97ddae455bfb5a95e8359f7f66ad7fa9522a60feb66f169520",
+  "url": "https://files.pythonhosted.org/packages/02/73/0291a64843270f4efb86cdcf2ee0f2048631b65ec6b405398b2b4dbf11bf/scipy-1.18.0-cp313-cp313-macosx_12_0_arm64.whl"
+ },
+ {
+  "file": "pillow-12.2.0-cp313-cp313-macosx_11_0_arm64.whl",
+  "bytes": 4695402,
+  "sha256": "56b25336f502b6ed02e889f4ece894a72612fe885889a6e8c4c80239ff6e5f5f",
+  "url": "https://files.pythonhosted.org/packages/71/43/905a14a8b17fdb1ccb58d282454490662d2cb89a6bfec26af6d3520da5ec/pillow-12.2.0-cp313-cp313-macosx_11_0_arm64.whl"
+ },
+ {
+  "file": "tifffile-2026.11.8-py3-none-any.whl",
+  "bytes": 278909,
+  "sha256": "bb41732b357a7fa3077db439961ea1ec3a88d2fda4b45fd3ea9f7786690f6049",
+  "url": "https://files.pythonhosted.org/packages/13/2e/2e2488584cabde1b60ddf2731165b05c892ea07c29568bca50e638e7ce9b/tifffile-2026.11.8-py3-none-any.whl"
+ },
+ {
+  "file": "imagecodecs-2026.11.11-cp312-abi3-macosx_12_0_arm64.whl",
+  "bytes": 13434437,
+  "sha256": "6646dc52c1ebd8ae857c49fb112e0058c4a93e38af3eb22e8948fa9f76e521cb",
+  "url": "https://files.pythonhosted.org/packages/6b/0d/e7484677015f47a80896890c430f7bc475d544a64a4cda88b3a781c8761a/imagecodecs-2026.11.11-cp312-abi3-macosx_12_0_arm64.whl"
+ },
+ {
+  "file": "rawpy-0.28.0-cp313-cp313-macosx_11_0_arm64.whl",
+  "bytes": 2060815,
+  "sha256": "2628942390a8acf9811cfa29430c8716f1c4ee559f836e94745d0795aacef58c",
+  "url": "https://files.pythonhosted.org/packages/d4/58/0ddf2f7381efa2205d34da2692f94c7ffef29d8b6e91786c1ee22fc2888c/rawpy-0.28.0-cp313-cp313-macosx_11_0_arm64.whl"
+ },
+ {
+  "file": "psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl",
+  "bytes": 129859,
+  "sha256": "1a7b04c10f32cc88ab39cbf606e117fd74721c831c98a27dc04578deb0c16979",
+  "url": "https://files.pythonhosted.org/packages/80/c4/f5af4c1ca8c1eeb2e92ccca14ce8effdeec651d5ab6053c589b074eda6e1/psutil-7.2.2-cp36-abi3-macosx_11_0_arm64.whl"
+ },
+ {
+  "file": "pywebview-6.2.1-py3-none-any.whl",
+  "bytes": 525463,
+  "sha256": "9d07275f53894ab4d5e2e0e996227193e7187dec276d9b624dccbce029216b46",
+  "url": "https://files.pythonhosted.org/packages/3d/25/9491695c22c4842c5b3903b4dc172e0eecf67a27c0af34a71512c9b76a0a/pywebview-6.2.1-py3-none-any.whl"
+ },
+ {
+  "file": "bottle-0.13.5-py2.py3-none-any.whl",
+  "bytes": 104846,
+  "sha256": "34b4b21ca35a387d7870a5d05550620eb4eedc19210b8746040f809358f7ffa8",
+  "url": "https://files.pythonhosted.org/packages/e2/6c/8c8b179c5056c278d83fa087cb1b0eec264ee3c9b8dfe374038ea75b79fb/bottle-0.13.5-py2.py3-none-any.whl"
+ },
+ {
+  "file": "proxy_tools-0.1.0.tar.gz",
+  "bytes": 2978,
+  "sha256": "ccb3751f529c047e2d8a58440d86b205303cf0fe8146f784d1cbcd94f0a28010",
+  "url": "https://files.pythonhosted.org/packages/f2/cf/77d3e19b7fabd03895caca7857ef51e4c409e0ca6b37ee6e9f7daa50b642/proxy_tools-0.1.0.tar.gz"
+ },
+ {
+  "file": "typing_extensions-4.16.0-py3-none-any.whl",
+  "bytes": 45571,
+  "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+  "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl"
+ },
+ {
+  "file": "pyobjc_core-13.1-cp313-cp313-macosx_10_13_universal2.whl",
+  "bytes": 773640,
+  "sha256": "1afdf8c1b153c34f21fe1ec55638752bc319e44cc323b56c3ff330e8e2b4b80c",
+  "url": "https://files.pythonhosted.org/packages/72/7b/a7302a7acbca02a4ee074825ce03a4dafac769f2a7ab147d6eb45181a9b6/pyobjc_core-13.1-cp313-cp313-macosx_10_13_universal2.whl"
+ },
+ {
+  "file": "pyobjc_framework_cocoa-13.1-cp313-cp313-macosx_10_13_universal2.whl",
+  "bytes": 391768,
+  "sha256": "a1c1de3cdb469d66a7514a4c038f41eb8410f8ae1bbaf5fc56a297cd1607bf7a",
+  "url": "https://files.pythonhosted.org/packages/f5/71/afdc9f7c89a5448538ce362c2d4d4592669fe2e13367be84cdd70a0d8ca1/pyobjc_framework_cocoa-13.1-cp313-cp313-macosx_10_13_universal2.whl"
+ },
+ {
+  "file": "pyobjc_framework_webkit-13.1-cp313-cp313-macosx_10_13_universal2.whl",
+  "bytes": 51170,
+  "sha256": "c3a013c9fc1062c82580b08775f6ad021471f75405793db7716d30d910ad9b3a",
+  "url": "https://files.pythonhosted.org/packages/ae/9e/62449ae93482b06509076e33fa278ff0ff7de949217154cebe2f158f86c2/pyobjc_framework_webkit-13.1-cp313-cp313-macosx_10_13_universal2.whl"
+ },
+ {
+  "file": "pyobjc_framework_quartz-13.1-cp313-cp313-macosx_10_13_universal2.whl",
+  "bytes": 213066,
+  "sha256": "a0cedaea6c500fa991c99153a8e6ff6ac9e5ca74269dbda980c81a6216c6461f",
+  "url": "https://files.pythonhosted.org/packages/8c/15/6e0152b49d00468f98efe8113df47889974d8031233f99afd3bb57fa0c4a/pyobjc_framework_quartz-13.1-cp313-cp313-macosx_10_13_universal2.whl"
+ },
+ {
+  "file": "pyobjc_framework_security-13.1-cp313-cp313-macosx_10_13_universal2.whl",
+  "bytes": 44441,
+  "sha256": "81a7c6337d1ba34b016b5fef86ee3677fdef6abcb5b46817e29526d0fde083ca",
+  "url": "https://files.pythonhosted.org/packages/f9/d3/6f384002c8965a14c522433d4770898d87c3bc5c252bab37d18925dadebd/pyobjc_framework_security-13.1-cp313-cp313-macosx_10_13_universal2.whl"
+ },
+ {
+  "file": "pyobjc_framework_uniformtypeidentifiers-13.1-py2.py3-none-any.whl",
+  "bytes": 5042,
+  "sha256": "ce86daab419e96faece6dc6a707f4173cc4823ccdd7649e17fc36d08b8e632c6",
+  "url": "https://files.pythonhosted.org/packages/87/cc/22067a1a750e94a361019a2bb8f2c09a7b4ecc6bf50a72bedced060042f7/pyobjc_framework_uniformtypeidentifiers-13.1-py2.py3-none-any.whl"
+ },
+ {
+  "file": "cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz",
+  "bytes": 22986874,
+  "sha256": "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8",
+  "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz"
+ },
+ {
+  "file": "apple-codesign-0.29.0-x86_64-pc-windows-msvc.zip",
+  "bytes": 8552693,
+  "sha256": "54bb500e2da7a8de02fcae0f331d1cac6e6d7173b4281042ff9c528ba3159aaa",
+  "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-pc-windows-msvc.zip"
+ }
+]

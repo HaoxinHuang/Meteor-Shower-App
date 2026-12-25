@@ -1,0 +1,17 @@
+# results, photos and settings of one computer
+meteor_app/runs/
+meteor_app/app_state.json
+meteor_app/local.json
+*.tif
+*.tiff
+*.tif.part
+
+# made or downloaded by the build
+meteor_app/package/dist/
+meteor_app/package/window_lib/
+meteor_app/package/mac_parts/*
+!meteor_app/package/mac_parts/SOURCES.json
+*.zip
+
+__pycache__/
+*.pyc
