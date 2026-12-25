@@ -1,3 +1,5 @@
+**English** · [中文](README.zh-CN.md) · [日本語](README.ja.md)
+
 # Meteor App
 
 **Finds the meteors in a night of photos and places them on your finished sky picture, at the right position among the stars.**
