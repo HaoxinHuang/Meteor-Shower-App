@@ -430,6 +430,7 @@ def off_line(line, x, y):
 def full_run(tmp, window=True):
     import psutil
     import tifffile
+    from PIL import Image
     photos, base = tmp / "Photos ü 流星", tmp / "sky.tif"                          # names with letters of several languages
     photos.mkdir()
     t = time.time()
@@ -500,6 +501,14 @@ def full_run(tmp, window=True):
         t = time.time()
         b, head = s.get(f"/api/compose/view?{D}&gain=1", True)
         check("live picture", b[:2] == b"\xff\xd8" and int(head.get("X-Count", 0)) == len(truth), f"{head.get('X-Count')} meteors, {time.time() - t:.2f} s")
+        c("white balance of the photos", "colours")
+        ratio = {}
+        for name, t in (("cool", -50), ("warm", 50)):
+            q = urllib.parse.quote(json.dumps(dict(match=True, all=[t, 0])))
+            b = s.get(f"/api/compose/view?{D}&mode=layer&even=0.8&colour={q}", True)[0]
+            r, _, v = np.asarray(Image.open(io.BytesIO(b)).convert("RGB"), float).sum((0, 1))
+            ratio[name] = r / max(v, 1)
+        check("temperature changes the colour", ratio["warm"] > 1.5 * ratio["cool"], f"red / blue {ratio['cool']:.2f} cool, {ratio['warm']:.2f} warm")
         c("export", "export", filters=every, background="black", name="流星 test", **look)
         a = tifffile.imread(tmp / "results" / "compose" / "流星 test.tif")
         check("the TIFF has the size of the sky picture", a.shape == (BH, BW, 3) and a.dtype == np.uint16, f"{a.shape} {a.dtype}")

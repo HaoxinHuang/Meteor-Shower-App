@@ -32,7 +32,7 @@ The warning comes once, because the app has no paid signature. Each ZIP holds a 
 | **Use the app by hand**, 4 minutes | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
 | **Let an AI assistant use it**, 3 minutes | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
 
-The files have 40 to 69 MB. The window in the first guide is from version 1.0 and looks slightly different now. The Sky Solver, shown for a moment at the end of the second guide, is a separate program that is not on this page.
+The files have 40 to 69 MB. The window in the first guide is from version 1.0 and looks slightly different now. The settings that are new in version 1.3 are not in the videos. The Sky Solver, shown for a moment at the end of the second guide, is a separate program that is not on this page.
 
 ## What it does
 
@@ -64,6 +64,10 @@ A meteor whose surroundings do not show enough stars in your picture is left out
 | [![Sort by meteor shower](pictures/step_3_sort_en.jpg)](pictures/step_3_sort_en.jpg) | [![Place by the stars](pictures/step_4_place_en.jpg)](pictures/step_4_place_en.jpg) |
 | [![Enhance the meteor](pictures/step_5_enhance_en.jpg)](pictures/step_5_enhance_en.jpg) | [![Merge with your picture](pictures/step_6_merge_en.jpg)](pictures/step_6_merge_en.jpg) |
 
+[![Make the meteors match: brightness and colours as photographed, and evened out](pictures/even_en.jpg)](pictures/even_en.jpg)
+
+*New in version 1.3: one white balance for all cameras, temperature and tint for all cameras or for one, and a slider that makes faint and bright meteors alike.*
+
 ![Check by eye: a satellite in all three photos, a meteor in only one](pictures/app_review.jpg)
 
 *Check by eye. The upper line is in all three photos: a satellite. The lower one is in one photo only: a meteor.*
@@ -82,7 +86,8 @@ A meteor whose surroundings do not show enough stars in your picture is left out
 
 - The search reads the preview inside each RAW file. Cameras without a large preview find fewer faint meteors.
 - A faint flash of a satellite cannot always be told from a faint meteor. That is why you check by eye.
-- Not tested: star trackers, telephoto lenses, moonlit skies, and thousands of photos on a Mac. The Mac version was tested on one MacBook Air (M1, 8 GB).
+- The common white balance needs RAW files. JPEG photos keep their colour; temperature and tint work for them too. DNG files were not tested.
+- Not tested: star trackers, telephoto lenses, moonlit skies, and thousands of photos on a Mac. The Mac version was tested on one MacBook Air (M1, 8 GB), last with version 1.2.3. The Mac file of version 1.3 has been checked on Windows only.
 - The Chinese and Japanese texts were not checked by a native speaker. Corrections are welcome.
 
 ## Problems and ideas
@@ -107,7 +112,7 @@ Tested with Python 3.13 on Windows 11. `meteor_app/package/build.py` makes the W
 | Folder | Content |
 |---|---|
 | `meteor_app` | the app; its [README](meteor_app/README.md) explains every stage and file |
-| `meteor_app/docs` | the method: [a guided tour with the mathematics](meteor_app/docs/mechanism.md), [equations and tests](meteor_app/docs/steps_2_6.md), changes of [1.1](meteor_app/docs/version_1_1.md) and [1.2](meteor_app/docs/version_1_2.md) |
+| `meteor_app/docs` | the method: [a guided tour with the mathematics](meteor_app/docs/mechanism.md), [equations and tests](meteor_app/docs/steps_2_6.md), changes of [1.1](meteor_app/docs/version_1_1.md), [1.2](meteor_app/docs/version_1_2.md) and [1.3](meteor_app/docs/version_1_3.md) |
 | `meteor_finder` | the meteor search, also usable alone from the command line |
 | `meteor_registration`, `meteor_search_card` | shared modules: star detection, camera model, glow |
 

@@ -22,7 +22,7 @@ ask()  { curl -s "$A$1"; }
 send() { curl -s "$A$1" -H "Content-Type: application/json" --data-binary "$2"; }
 waitjob() { while j=$(ask "/api/job?lines=6&wait=60"); [[ $j == *'"status": "running"'* ]]; do :; done; echo "$j"; }
 enc()  { curl -s -G -o /dev/null -w '%{url_effective}' --data-urlencode "=$1" $A/api/window | cut -d'?' -f2-; }      # encodes a text for an address
-ask /api/window                                       # {"app": "Meteor App", "version": "1.2.4", ...}: the app is ready
+ask /api/window                                       # {"app": "Meteor App", "version": "1.3", ...}: the app is ready
 ```
 
 The answer comes some seconds after the start; at the very first start it takes longer. When the app is running already, a second start only shows its window again. If your tool opens a new shell for every command, keep these lines (without `open`) and `run=...` in a small file outside the photo folder and load it each time with `source`.
@@ -76,7 +76,8 @@ Steps 5 and 6 use the meteors marked M and U.
 
 - `shower`: `shower` = only the meteors of the shower `code`, `other` = all without it, `both` = all. The codes that fit the photos are in `select.showers` (`GEM` Geminids, `PER` Perseids, `QUA` Quadrantids, `LEO` Leonids ...), with `n` (meteors that fit) and `chance` (how many of them fit by chance). Both count the measured meteors, not the placed ones. A shower with `n` close to `chance` was not really seen: say so. In between (8 with 3 by chance) say that a few may be real. For one shower take a second one, so that `$all` stays: `gem='{"shower": "shower", "code": "GEM", ...}'` with the other entries as above.
 - `min_deg`, `max_deg`: length on the sky in degrees, 0 = no limit. `bright_min_pct`: leaves out the faintest share in per cent. `bodies`, `nights`: only these cameras and nights (names as in `select`), empty = all. `drop_edge`: leaves out meteors cut by the frame edge. `dedupe`: one view of a meteor that two cameras saw.
-- Look, for `layer`, `export` and `view`, 1 = approved value: `gain` (brightness), `gamma` (below 1 lifts the faint parts), `trail`, `core` (narrow glow), `halo` (wide glow), `sat` (colour of the glow: 0 grey, up to 3). No new build is needed: ask for `view` again with other values.
+- Look, for `layer`, `export` and `view`, 1 = approved value: `gain` (brightness), `gamma` (below 1 lifts the faint parts), `trail`, `core` (narrow glow), `halo` (wide glow), `sat` (colour of the glow: 0 grey, up to 3). `even` (0-1, 0 = natural) makes all meteors alike in brightness; 0.5-0.8 is a good start when a few bright ones dominate. No new build is needed: ask for `view` again with other values.
+- Colour, for `layer`, `export` and `view`: `colour`, for example `"colour": {"match": true, "all": [-20, 0], "cams": {"Camera 2": [10, -5]}}`. `match`: takes each camera's own white balance setting out of its RAW photos and gives all of them daylight. Run the step `colours` once before you use it (job, about 25 s for 400 photos; it needs the photo folder). `all`: temperature and tint for all meteors, -100 to 100; temperature above 0 is warmer, tint above 0 goes to magenta. `cams`: the same for single cameras (names as in `select.bodies`), added to `all`; use it for cameras without RAW files. In the address of `view` the value is encoded JSON.
 - `core_size`, `halo_size` (width of the narrow and the wide glow, 0.25-3) need a new `quick` or `layer`. `view` and `export` then use them by themselves. A wider soft light: `halo_size`; a stronger one: `halo`.
 - `view` takes `f=` (the filter as encoded JSON) and, for a detail at full size, `level=1&x0=..&y0=..&x1=..&y1=..` in pixels of the picture. The size is in `base.size`. `level=2` (4, 8) is half (a quarter, an eighth) of the size, and the box then counts these smaller pixels: divide the numbers by the level. Judge brightness and glow at full size; the small overview is approximate.
 - `background`: `black` (blend mode Screen in Photoshop) or `transparent`. The layer has exactly the size of the sky picture: put it on top of it as a new layer (Photoshop: drag it with the Shift key held). The TIFF carries no colour profile: if Photoshop asks, take the profile of the sky picture. Give the export the same filter and look values as the last `view`.
@@ -84,7 +85,7 @@ Steps 5 and 6 use the meteors marked M and U.
 Show the person your choice before you export. The window then has the same filter and sliders:
 
 ```zsh
-look='{"gain": 1, "sat": 1.5, "halo": 1.2}'
+look='{"gain": 1, "sat": 1.5, "halo": 1.2, "even": 0.6, "colour": {"match": true, "all": [-20, 0]}}'
 send /api/window/open "{\"page\": \"/?dir=$(enc "$run")&look=$(enc "$look")&f=$(enc "$all")#s6c\"}"
 ```
 

@@ -32,7 +32,7 @@
 | **自己操作程序**，4 分钟 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
 | **让 AI 助手操作程序**，3 分钟 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
 
-每个文件 40 到 69 MB。第一个指南中的窗口是 1.0 版，现在的样子略有不同。第二个指南最后短暂出现的 Sky Solver 是另一个独立的程序，本页不提供。
+每个文件 40 到 69 MB。第一个指南中的窗口是 1.0 版，现在的样子略有不同。视频中没有 1.3 版新增的设置。第二个指南最后短暂出现的 Sky Solver 是另一个独立的程序，本页不提供。
 
 ## 程序做什么
 
@@ -64,6 +64,10 @@
 | [![按流星雨分类](pictures/step_3_sort_zh.jpg)](pictures/step_3_sort_zh.jpg) | [![按星星放置](pictures/step_4_place_zh.jpg)](pictures/step_4_place_zh.jpg) |
 | [![增强流星](pictures/step_5_enhance_zh.jpg)](pictures/step_5_enhance_zh.jpg) | [![与你的照片合成](pictures/step_6_merge_zh.jpg)](pictures/step_6_merge_zh.jpg) |
 
+[![让流星协调一致：左图亮度和颜色与拍摄时相同，右图已调匀](pictures/even_zh.jpg)](pictures/even_zh.jpg)
+
+*1.3 版新增：所有相机使用同一白平衡；色温和色调可以对所有相机或单独一台相机调整；用一个滑块让暗弱和明亮的流星亮度接近。*
+
 ![目视检查：卫星在三张照片中都有，流星只在一张中出现](pictures/app_review_zh.jpg)
 
 *目视检查。上面的亮线在三张照片中都有：是卫星。下面的亮线只在一张照片中出现：是流星。*
@@ -82,7 +86,8 @@
 
 - 搜索时读取的是每个 RAW 文件里的预览图。如果相机没有较大的预览图，能找到的暗弱流星会少一些。
 - 暗弱的卫星闪光有时无法与暗弱的流星区分，所以需要你目视检查。
-- 没有测试过：赤道仪跟踪拍摄、长焦镜头、有月光的天空，以及在 Mac 上处理几千张照片。Mac 版在一台 MacBook Air（M1，8 GB）上测试过。
+- 统一白平衡需要 RAW 文件。JPEG 照片保持原来的颜色，但色温和色调滑块对它们同样有效。没有测试过 DNG 文件。
+- 没有测试过：赤道仪跟踪拍摄、长焦镜头、有月光的天空，以及在 Mac 上处理几千张照片。Mac 版在一台 MacBook Air（M1，8 GB）上测试过，最后一次测试的是 1.2.3 版。1.3 版的 Mac 文件目前只在 Windows 上检查过。
 - 中文和日文没有经过母语者检查，欢迎指正。
 
 ## 问题和建议

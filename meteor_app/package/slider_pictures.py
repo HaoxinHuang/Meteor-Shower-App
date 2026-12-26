@@ -40,6 +40,12 @@ def display(c, gain=1.0, gamma=1.0):
     return gain * np.clip(c, 0, None) ** gamma
 
 
+def tone(c, t, m):
+    """Temperature t and tint m as in ../colour.py (1 = slider at 100)."""
+    g = 2.0 ** np.array([t, -m, -t])
+    return c * g / (LUM @ g)
+
+
 def shower(faint):
     """Meteors of one shower: two bright ones, and with faint = 1 four faint ones."""
     M = [((3, 9), (12, 2.5), 0.95), ((13, 18), (25, 10), 1.0)]
@@ -54,6 +60,10 @@ PICTURES = {
     "w-core": two(lambda i: meteor(core=(0.0, 1.5)[i], halo=0.05)),
     "w-halo": two(lambda i: meteor(core=0.25, halo=(0.0, 0.55)[i], hs=3.4)),
     "sat": two(lambda i: meteor(core=0.7, halo=0.30, hs=3.0, sat=(0.0, 3.0)[i])),
+    "even": two(lambda i: sum(meteor(p, q, L, core=0.45, halo=0.10, cs=1.0, hs=1.8) for p, q, L in
+                              (((4, 18.5), (23, 13.5), (1.3, 0.75)[i]), ((3, 11), (15, 7), (0.10, 0.75)[i]), ((15, 6.5), (25, 2.8), (0.16, 0.75)[i])))),
+    "temp": two(lambda i: tone(meteor(core=0.7, halo=0.30, hs=3.0, sat=0.0), (-1.0, 1.0)[i], 0)),
+    "tint": two(lambda i: tone(meteor(core=0.7, halo=0.30, hs=3.0, sat=0.0), 0, (-1.0, 1.0)[i])),
     "gain": two(lambda i: display(meteor(), (0.10, 2.2)[i])),
     "gamma": two(lambda i: display(sum(meteor(p, q, L, core=0.35, halo=0.012, cs=1.1, hs=1.4) for p, q, L in
                                     (((4.5, 17.5), (23.5, 4.5), 0.8), ((16, 19), (24, 13.5), 0.05), ((3, 9), (11, 3.5), 0.05))), 0.9, (0.5, 1.5)[i])),
@@ -84,7 +94,7 @@ if __name__ == "__main__":
         im.save(OUT / f"s_{name}.png", optimize=True)
         done[name] = im
     if len(sys.argv) > 1:
-        s = Image.new("RGB", (3 * 400, 3 * 175), (23, 26, 31))
+        s = Image.new("RGB", (3 * 400, -(-len(done) // 3) * 175), (23, 26, 31))
         for i, (n, im) in enumerate(done.items()):
             big = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
             s.paste(big, (10 + i % 3 * 400, 10 + i // 3 * 175), big)

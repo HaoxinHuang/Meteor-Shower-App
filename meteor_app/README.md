@@ -5,6 +5,8 @@ Start: double-click `start_app.bat` (or `python app.py`). The page opens in the 
 For other people there is a packed version that needs no Python, see "The packed app". The server listens on this PC only. It needs Python 3.13 with the
 packages of `requirements.txt`.
 
+New in version 1.3 (a slider that makes all meteors alike in brightness; the same white balance for all cameras, temperature and tint): [docs/version_1_3.md](docs/version_1_3.md).
+
 New in version 1.2 (the search is 6 times faster, the slow stages 2 to 25 times, with the same results; a test of the whole app with `python selftest.py`; a version for Macs with an Apple chip, tested on a MacBook Air M1 with 8 GB on 2026-12-24). Versions 1.2.1 to 1.2.3 repair small faults found in that test, 1.2.4 is the first public version (same program, with its licence): [docs/version_1_2.md](docs/version_1_2.md), section 7.
 
 New in version 1.1 (all RAW cameras that LibRaw reads, 35 meteor showers, colour of the glow, pictures at the sliders, an AI assistant can drive it): [docs/version_1_1.md](docs/version_1_1.md).
@@ -50,7 +52,7 @@ Stages 5, 6a, 6b and 6c of the menu (the old address `/compose` opens the same p
 
 Stage 6b is a quick test of the glow. It places only the brightest meteors (30 by default, by light per degree of trail) among those the filter of 6c keeps, with the glow sizes you set, in about 10 s. Use it to try glow sizes before the full build: when you move a glow size, the same meteors are shown with the new glow after 1–3 s (a few seconds more the first time, while the helper processes start; they end after 5 min without use). It uses the full layer's brightness scale, so the test looks as the full layer will with the same settings; before the first full build of a base the scale is estimated and the look is approximate. The strengths, brightness, stretch and glow sizes are shared with 6c. ◀ ▶ centre the picture on each test meteor. While a test or a build runs, the picture keeps the last one and changes when the new one is done.
 
-Stage 6c has the controls on the left and the picture on the right (6b uses the same layout): drag to move, mouse wheel to zoom, double-click for 100 % (again: whole picture). Below 100 % the picture is an approximate overview; at 100 % and more it is exact. The meteor filters (shower, length, faintest share, cameras, nights, one view per meteor seen twice, frame edge), the strengths of trail, core glow and halo glow, the brightness and the stretch all show at once, with the count of meteors on the picture. Only the two glow sizes need Build the layer again: about 15–20 s for 900 meteors, a few seconds more the first time on a base picture. The first build saves every meteor's place and its denoised trail in `compose\state` (about 110 MB per base picture, kept for the two newest base pictures); later builds and tests only make the glow. The app makes these files again by itself when the base picture, the lenses, the measurements or the code change, and you may delete the folder at any time. The brightness scale is set by the meteor trails alone, so a new glow size changes only the glow, not the brightness of the trails (builds before 2026-12-20 16:45 rescaled everything with the glow size). Write the 16-bit TIFF layer writes the meteors shown, as shown, plus a list of them (.json). Its file name: type one (for example `geminids` and, after switching the filter, `others`), or press Suggest for a name from the filter (`geminids_120meteors`); left empty, the name lists the settings. The page asks before it replaces a file of the same name.
+Stage 6c has the controls on the left and the picture on the right (6b uses the same layout): drag to move, mouse wheel to zoom, double-click for 100 % (again: whole picture). Below 100 % the picture is an approximate overview; at 100 % and more it is exact. The meteor filters (shower, length, faintest share, cameras, nights, one view per meteor seen twice, frame edge), the strengths of trail, core glow and halo glow, the white balance (the same for all cameras, temperature and tint for all or for one), the uniform brightness, the brightness and the stretch all show at once, with the count of meteors on the picture. Only the two glow sizes need Build the layer again: about 15–20 s for 900 meteors, a few seconds more the first time on a base picture. The first build saves every meteor's place and its denoised trail in `compose\state` (about 110 MB per base picture, kept for the two newest base pictures); later builds and tests only make the glow. The app makes these files again by itself when the base picture, the lenses, the measurements or the code change, and you may delete the folder at any time. The brightness scale is set by the meteor trails alone, so a new glow size changes only the glow, not the brightness of the trails (builds before 2026-12-20 16:45 rescaled everything with the glow size). Write the 16-bit TIFF layer writes the meteors shown, as shown, plus a list of them (.json). Its file name: type one (for example `geminids` and, after switching the filter, `others`), or press Suggest for a name from the filter (`geminids_120meteors`); left empty, the name lists the settings. The page asks before it replaces a file of the same name.
 
 ```text
 2 Lenses       one lens per camera from its own stars (fisheye or rectilinear, focal length)       ~2 min
@@ -69,7 +71,7 @@ Stage 6c has the controls on the left and the picture on the right (6b uses the 
 6 Build (6c)   every meteor marked M or U placed by the stars near it, approved double glow,     ~15–35 s / 880 meteors
         │       each kept on its own (about 1–2 GB on disk, more with wide glows)
         ▼
-  Watch (6c)   choose the meteors, strengths, brightness, stretch: the picture changes at once  0.1–0.8 s
+  Watch (6c)   choose the meteors, strengths, colours, brightness, stretch: the picture changes at once  0.1–0.8 s
         ▼
   Export       one 16-bit TIFF of the meteors shown, on black or transparent, same size as the base
                                        → compose\<your name>.tif (or meteor_layer_<n>meteors_*.tif) and a .json list
@@ -95,7 +97,7 @@ The page is only one way to use the app: every button sends a request to the ser
 
 ## The packed app (for other people)
 
-`package\dist\Meteor-App-1.2.4-windows.zip` holds every function of this app as a Windows program. Python is not needed. It opens
+`package\dist\Meteor-App-1.3-windows.zip` holds every function of this app as a Windows program. Python is not needed. It opens
 in its own window. Results go to `C:\Users\<name>\Meteor App\<photo folder>`, settings to `%LOCALAPPDATA%\MeteorApp`.
 Guides in three languages are in the ZIP.
 
@@ -134,6 +136,7 @@ package. To test that case, unpack the ZIP with the Windows Explorer after a rea
 | `fastframes.py` | the search up to the streaks, faster: reading the photos, sky rating, comparison with the neighbours, star motion, list of the photos, the worker processes. It replaces the finder's functions when it is imported; the results are the same |
 | `fasttests.py` | the steps after that, faster: joining and labelling the streaks, pixel tests, contact sheets; keeps the results of the tests |
 | `workers.py` | what a worker process does first (runs on the fast cores of the processor) |
+| `colour.py` | white balance of the meteors: the camera's setting taken out, temperature, tint |
 | `cameras.py` | pictures and camera data of any camera: RAW files without a large preview are developed, sensor width, JPEG and TIFF frames for stage 5 |
 | `showers.py` | the 35 showers of the IMO calendar 2026 and the test whether a meteor fits one |
 | `verdicts.py`, `fileput.py` | the marks M / N / U, also many in one request; replacing a file safely when another program reads it |

@@ -99,7 +99,7 @@ def missing(run, step):
             return "the meteors are not sorted yet: press Sort the meteors in step 5"
         if not of("base.json", "map"):
             return "the base picture is not solved yet: press Solve the base in step 6a"
-    if step == "export" and not (c / "layer.json").exists():
+    if step == "export" and not (c / "layer.json").exists() or step == "colours" and not any((c / q / "layer.json").exists() for q in ("", "quick")):
         return "no meteor layer built yet"
     return ""
 

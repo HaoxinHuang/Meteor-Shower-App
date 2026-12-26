@@ -1,6 +1,6 @@
 # How the Meteor App puts a meteor among the stars: a guided tour
 
-*A teaching article about the Meteor App (`meteor_app`). It describes the code of 2026-12-22 (version 1.0); what is new since then is in [version_1_1.md](version_1_1.md) and [version_1_2.md](version_1_2.md). Where a document and the code disagree, this text follows the code. Three marks are used for numbers. (docs) means a number taken from `docs/steps_2_6.md`, `docs/star_list_test.md` or `README.md`, not measured again. (real run) means a number read from a log or data file of the test run `Geminid`. (arithmetic) means a calculation from the formulas, not a measurement of the app. Numbers marked (illustrative) are round numbers chosen to show an idea.*
+*A teaching article about the Meteor App (`meteor_app`). It describes the code of 2026-12-22 (version 1.0); what is new since then is in [version_1_1.md](version_1_1.md), [version_1_2.md](version_1_2.md) and [version_1_3.md](version_1_3.md). Where a document and the code disagree, this text follows the code. Three marks are used for numbers. (docs) means a number taken from `docs/steps_2_6.md`, `docs/star_list_test.md` or `README.md`, not measured again. (real run) means a number read from a log or data file of the test run `Geminid`. (arithmetic) means a calculation from the formulas, not a measurement of the app. Numbers marked (illustrative) are round numbers chosen to show an idea.*
 
 ## 0. How to read this article
 
@@ -423,6 +423,8 @@ The page shows the base with the layer in Screen blend:
 $$\text{result}=1-(1-b)(1-m)$$
 
 $b$ is the base and $m$ the layer, both in $[0,1]$. **Why this formula.** Invert both pictures, multiply, invert the product. A black layer ($m=0$) leaves the base unchanged. A white layer gives white. The result never exceeds 1. The result is exactly $b+m(1-b)$: the layer adds light, but less where the base is already bright. For $b=m=0.5$ the result is 0.75 (arithmetic). It is the formula of Photoshop's Screen mode.
+
+Since version 1.3 each meteor is first multiplied by a colour matrix (white balance) and by one factor (uniform brightness): [version_1_3.md](version_1_3.md). At their zero settings both do nothing.
 
 ### 9.4 Fast preview, and the export
 

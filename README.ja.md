@@ -32,7 +32,7 @@
 | **自分で操作する**、4 分 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
 | **AI アシスタントに操作してもらう**、3 分 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
 
-各ファイルは 40〜69 MB です。1 本目のウィンドウはバージョン 1.0 のもので、今の見た目とは少し違います。2 本目の最後に少し出てくる Sky Solver は別のプログラムで、このページにはありません。
+各ファイルは 40〜69 MB です。1 本目のウィンドウはバージョン 1.0 のもので、今の見た目とは少し違います。1.3 で加わった設定は動画には出てきません。2 本目の最後に少し出てくる Sky Solver は別のプログラムで、このページにはありません。
 
 ## できること
 
@@ -64,6 +64,10 @@ RAW データから流星を切り出し、流星群ごとに分類する（35 �
 | [![流星群ごとに分類する](pictures/step_3_sort_ja.jpg)](pictures/step_3_sort_ja.jpg) | [![星に合わせて配置する](pictures/step_4_place_ja.jpg)](pictures/step_4_place_ja.jpg) |
 | [![流星を強調する](pictures/step_5_enhance_ja.jpg)](pictures/step_5_enhance_ja.jpg) | [![写真に合成する](pictures/step_6_merge_ja.jpg)](pictures/step_6_merge_ja.jpg) |
 
+[![流星の見た目をそろえる：左は明るさと色が撮影したまま、右はそろえた後](pictures/even_ja.jpg)](pictures/even_ja.jpg)
+
+*バージョン 1.3 の新機能：すべてのカメラを同じホワイトバランスにできます。色温度と色かぶり補正は、全カメラまたは 1 台ずつ調整できます。暗い流星と明るい流星の明るさを、スライダー 1 つで近づけられます。*
+
 ![目視確認：人工衛星は 3 枚すべてに、流星は 1 枚だけに写る](pictures/app_review_ja.jpg)
 
 *目視確認。上の線は 3 枚すべてに写っているので人工衛星、下の線は 1 枚だけに写っているので流星です。*
@@ -82,7 +86,8 @@ RAW データから流星を切り出し、流星群ごとに分類する（35 �
 
 - 検索では、各 RAW ファイルに入っているプレビュー画像を読み込みます。大きなプレビューのないカメラでは、暗い流星が見つかりにくくなります。
 - 人工衛星の暗い閃光は、暗い流星と区別できないことがあります。そのため目視確認が必要です。
-- 試していないもの：赤道儀での追尾撮影、望遠レンズ、月明かりのある空、Mac での数千枚の処理。Mac 版は MacBook Air（M1、8 GB）1 台で確認しました。
+- 同じホワイトバランスにするには RAW ファイルが必要です。JPEG の写真は元の色のままですが、色温度と色かぶり補正のスライダーは使えます。DNG ファイルは試していません。
+- 試していないもの：赤道儀での追尾撮影、望遠レンズ、月明かりのある空、Mac での数千枚の処理。Mac 版は MacBook Air（M1、8 GB）1 台で確認しました（最後に確認したのは 1.2.3）。1.3 の Mac 用ファイルは、まだ Windows 上でしか確認していません。
 - 中国語と日本語の文章は、母語話者の確認を受けていません。訂正を歓迎します。
 
 ## 問題の報告と提案

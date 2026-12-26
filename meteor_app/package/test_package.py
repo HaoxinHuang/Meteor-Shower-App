@@ -185,14 +185,15 @@ def main(url, folder, work, base):
     go("base", base=str(base))
     # --- stages 6b, 6c
     every = dict(shower="both", min_deg=0, max_deg=0, bright_min_pct=0, bodies=[], nights=[], drop_edge=False, dedupe=True)
-    look = dict(gain=1.2, gamma=0.8, trail=1.0, core=0.7, halo=1.5, sat=1.7)
+    look = dict(gain=1.2, gamma=0.8, trail=1.0, core=0.7, halo=1.5, sat=1.7, even=0.6, colour=dict(match=True, all=[-20, 5]))
     error("/api/compose/glow", dir=str(run), core_size=2, halo_size=2)
     go("quick", n=5, filters=every, core_size=1.6, halo_size=1.6)
     r = post("/api/compose/glow", dir=str(run), core_size=2.5, halo_size=0.8)
     assert r.get("quick"), r
     say(f"new glow size in {r['seconds']} s")
     error("/api/compose/glow", dir=str(run), core_size=99, halo_size=2)
-    q = "&".join(f"{k}={v}" for k, v in look.items())
+    go("colours")
+    q = "&".join(f"{k}={enc(json.dumps(v)) if isinstance(v, dict) else v}" for k, v in look.items())
     (pics / "quick.jpg").write_bytes(get(f"/api/compose/view?{D}&quick=1&{q}", True)[0])
     go("layer", filters=every, core_size=1.6, halo_size=1.6, **look)
     st = state()

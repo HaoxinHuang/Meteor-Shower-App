@@ -3,7 +3,9 @@
 The build (compose_job.layer) places every meteor marked M or U once and keeps each one on its own, so the page can
 choose the meteors, weigh the three parts and set the display without a new build.  Only the glow sizes need one.
 
-    layer = sum over the chosen meteors m of  (w_T T_m + sat(w_C C_m + w_H H_m, s))  light per base pixel
+    layer = sum over the chosen meteors m of  g_m (w_T T_m + sat(w_C C_m + w_H H_m, s))  light per base pixel
+    g_m = 1, or with the slider "Uniform brightness" the factor of even_gain, which makes the meteors alike
+    With a white balance (colour.py) every meteor's parts are first multiplied by its 3 x 3 colour matrix
     sat(c, s) = max(Y + s (c - Y), 0.05 Y),  Y = 0.3 c_r + 0.5 c_g + 0.2 c_b          glow saturation s, 1 = approved
     shown = gain * 0.5 * (layer / p_ref)^gamma, clipped to [0, 1]                     (compose_job.render_out)
     preview = 1 - (1 - base)(1 - shown)                                               Screen blend
@@ -32,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
+import colour as CO
 from fileput import put
 from skygeom import LUM
 
@@ -233,6 +236,24 @@ def saturate(c, s):
     return np.maximum(out, y, out=out)
 
 
+EVEN_SNR = (0.7, 1.3)                                    # signal / noise of a trail: not raised below the first, fully raised above the second
+EVEN_MAX = 10.0                                          # no meteor is raised more than this
+
+
+def even_gain(peak, ref, snr, even):
+    """Factor on a whole meteor (trail and glows together) that brings its trail's peak towards `ref`, the median meteor's:
+        g = (ref / peak)^even                                even = 0: 1, natural; even = 1: every trail peaks at ref
+    The rule of the glowing stars in the Photoshop add-in, shown ~ (own light)^gamma, with gamma = 1 - even.  A bright meteor gets darker, a
+    faint one brighter.  A faint one is raised only as far as its photo allows, g -> 1 + a (g - 1) with a = 0 ... 1 between the two values
+    of EVEN_SNR: a trail weaker than the noise is a row of spots, and raising it shows only the spots (measured: docs/version_1_3.md).
+    snr: mean light within 2 px of the path / noise of one pixel, both of the RAW photo (compose_job.extract_streak); None: not known."""
+    g = min((ref / max(peak, 1e-30)) ** min(max(even, 0.0), 1.0), EVEN_MAX)
+    if g <= 1 or snr is None:
+        return g
+    a = (snr - EVEN_SNR[0]) / (EVEN_SNR[1] - EVEN_SNR[0]) if snr == snr else 0.0          # (nan: no light was measured)
+    return 1 + min(max(a, 0.0), 1.0) * (g - 1)
+
+
 def lit(acc):
     """The numbers of the pixels of acc (h, w, 3) that are not zero; most of a layer is dark."""
     return np.flatnonzero((acc[..., 0] != 0) | (acc[..., 1] != 0) | (acc[..., 2] != 0))
@@ -287,6 +308,8 @@ class LayerView:
         self.base[self.F] = np.load(bname(self.F))
         self._pick = pick
         self._sel = (None, None)
+        self._gains = (0.0, {})                         # the last uniform setting and its factor for every meteor
+        self._colours = (None, {})                      # the last white balance (and saturation) and its matrices for every meteor
         self._lock = threading.Lock()
         self._cache = OrderedDict()                     # (filters, weights, level, box) -> linear layer, only its pixels with light
         self._cache_bytes = 0
@@ -310,13 +333,54 @@ class LayerView:
             from compose_job import pick
         return pick(self.select(), spec=spec, among=set(self.rows))
 
+    def gains(self, even):
+        """{uid: even_gain} of the placed meteors; empty for even = 0.  It needs no new build: the trail's peak is in layer.json, the
+        signal to noise in measure.json."""
+        if even == self._gains[0]:
+            return self._gains[1]
+        snr = {}
+        try:
+            for fr in json.loads((self.cdir / "measure.json").read_text(encoding="utf-8"))["frames"]:
+                for m in fr.get("meteors") or []:
+                    if m.get("cut_file"):                                                 # cut_<uid>.npz
+                        snr[m["cut_file"][4:-4]] = (m.get("extraction") or {}).get("snr_mean")
+        except (OSError, ValueError):                                                    # it is being written: only the limit EVEN_MAX acts
+            pass
+        from compose_job import P_REF_KAPPA
+        ref = self.p_ref / P_REF_KAPPA                                                   # the median meteor's trail peak
+        g = {u: even_gain(m["peak_trail"], ref, snr.get(u), even) for u, m in self.rows.items()} if even > 0 else {}
+        self._gains = (even, g)
+        return g
+
+    def colours(self, colour, sat):
+        """{uid: (matrix of the trail, matrix of the glows), float32, transposed}; empty when the white balance changes nothing."""
+        s = CO.setting(colour)
+        if CO.neutral(s):
+            return {}
+        key = json.dumps([s, float(sat)])
+        if key == self._colours[0]:
+            return self._colours[1]
+        from compose_job import body_of
+        from meteorstate import GLOW
+        day = CO.known(self.cdir) if s["match"] else {}
+        if s["match"] and any(m["file"] not in day for m in self.rows.values()):
+            raise ValueError("the white balance of the photos has not been read yet: run the step colours first")
+        out = {}
+        for u, m in self.rows.items():
+            A = CO.matrix(s, body_of(m["file"]), day.get(m["file"]))
+            out[u] = A.T.astype(np.float32), CO.glow_matrix(A, sat, GLOW["saturation"]).T.astype(np.float32)
+        self._colours = (key, out)
+        return out
+
     # ---- the linear layer of a region
     def size(self, L):
         return self.base[L].shape[1], self.base[L].shape[0]
 
-    def region(self, uids, wts, L, x0, y0, x1, y1, sat=1.0):
+    def region(self, uids, wts, L, x0, y0, x1, y1, sat=1.0, even=0.0, colour=None):
         """Light per base pixel of the meteors `uids` in [x0, x1) x [y0, y1) of level L, float32 (h, w, 3).
-        wts: strengths of trail, core glow and halo glow; sat: colour saturation of the two glows (not of the trail)."""
+        wts: strengths of trail, core glow and halo glow; sat: colour saturation of the two glows (not of the trail); even: how much
+        the meteors are made alike in brightness (even_gain); colour: the white balance (colour.setting)."""
+        gains, colours = self.gains(even), self.colours(colour, sat)
         acc = np.zeros((y1 - y0, x1 - x0, 3), np.float32)
         w = np.asarray(wts, np.float32)
         d = self.data[L]
@@ -328,16 +392,22 @@ class LayerView:
                 continue
             h, wd = by1 - by0, bx1 - bx0
             k = w * np.asarray(v["scale"], np.float32)
+            if gains:
+                k = k * np.float32(gains[u])
             blk = np.asarray(d[off:off + 9 * h * wd].reshape(3, h, wd, 3)[:, iy0 - by0:iy1 - by0, ix0 - bx0:ix1 - bx0], np.float32)
-            if sat == 1:
+            if colours:
+                T, Gl = colours[u]
+                g = np.tensordot(k[1:], blk[1:], 1) @ Gl
+                add = np.maximum(k[0] * blk[0] @ T, 0) + np.maximum(g, np.float32(0.05) * (g @ LUM.astype(np.float32))[..., None])      # the floor of saturate
+            elif sat == 1:
                 add = np.tensordot(k, blk, 1)                                           # sum over p of k_p blk_p
             else:
                 add = k[0] * blk[0] + saturate(np.tensordot(k[1:], blk[1:], 1), sat)
             acc[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] += add
         return acc
 
-    def _layer(self, spec, wts, L, box, sat=1.0):
-        key = (json.dumps(spec, sort_keys=True), tuple(float(x) for x in wts), float(sat), L, box)
+    def _layer(self, spec, wts, L, box, sat=1.0, even=0.0, colour=None):
+        key = (json.dumps(spec, sort_keys=True), tuple(float(x) for x in wts), float(sat), float(even), json.dumps(CO.setting(colour)), L, box)
         with self._lock:
             if key in self._cache:
                 self._cache.move_to_end(key)
@@ -345,10 +415,11 @@ class LayerView:
         picks = self.picks(spec)
         uids = [r["uid"] for r in picks]
         x0, y0, x1, y1 = box
+        self.gains(even), self.colours(colour, sat)      # once, before the threads ask for them
 
         def rows(a, b):
             """The pixels with light of the rows [a, b) of the box: (a, b, their numbers in these rows, their light)."""
-            acc = self.region(uids, wts, L, x0, y0 + a, x1, y0 + b, sat)
+            acc = self.region(uids, wts, L, x0, y0 + a, x1, y0 + b, sat, even, colour)
             k = lit(acc)
             return a, b, k, acc.reshape(-1, 3)[k]
         parts = list(threads().map(rows, *zip(*bands(y1 - y0))))
@@ -361,7 +432,7 @@ class LayerView:
                 self._cache_bytes -= self._cache.popitem(last=False)[1][2]
         return res
 
-    def image(self, spec, wts, gain, gamma, L=None, box=None, mode="screen", sat=1.0):
+    def image(self, spec, wts, gain, gamma, L=None, box=None, mode="screen", sat=1.0, even=0.0, colour=None):
         """The preview of a region of level L (default: the whole base at the coarsest level) as uint8 RGB.
         Returns (image, box, number of meteors shown, milliseconds)."""
         t0 = time.perf_counter()
@@ -376,7 +447,7 @@ class LayerView:
             raise ValueError("empty region")
         if (x1 - x0) * (y1 - y0) > MAX_REGION_PX:
             raise ValueError("region too large for this level")
-        parts, n, _ = self._layer(spec, wts, L, (x0, y0, x1, y1), sat)
+        parts, n, _ = self._layer(spec, wts, L, (x0, y0, x1, y1), sat, even, colour)
         img = np.empty((y1 - y0, x1 - x0, 3), np.uint8)
 
         def draw(part):
@@ -407,7 +478,7 @@ class LayerView:
         return bio.getvalue(), box, n, ms
 
     # ---- the 16-bit layer for the user's editor
-    def export(self, spec, wts, gain, gamma, path, log=None, background="black", sat=1.0):
+    def export(self, spec, wts, gain, gamma, path, log=None, background="black", sat=1.0, even=0.0, colour=None):
         """The full-size layer m of the chosen meteors, uint16 TIFF (zlib), built, compressed and written in bands of rows by several
         threads.  Before, the whole layer (3-4 GB for a panorama) was built in memory first; the file is the same to the last byte.
         background "black": RGB = m.  "transparent": the same RGB = m and a fourth channel, the opacity
@@ -421,6 +492,7 @@ class LayerView:
         clear = background == "transparent"
         picks = self.picks(spec)
         uids = [r["uid"] for r in picks]
+        self.gains(even), self.colours(colour, sat)
         n = 4 if clear else 3
         strip = min(max(262144 // (2 * n * self.W), 1), self.H)         # rows per strip of the TIFF: tifffile's own choice
         band = strip * -(-64 // strip)
@@ -435,7 +507,7 @@ class LayerView:
             if not box:
                 return [dark[b - a] for a, b in strips]
             x0, x1 = max(min(b[0] for b in box), 0), min(max(b[2] for b in box), self.W)
-            acc = self.region(uids, wts, 1, x0, y0, x1, y1, sat)
+            acc = self.region(uids, wts, 1, x0, y0, x1, y1, sat, even, colour)
             k = lit(acc)
             v = (render_out(acc.reshape(-1, 3)[k], gain, gamma, self.p_ref) * 65535 + 0.5).astype(np.uint16)
             if clear:
@@ -483,9 +555,9 @@ class LayerView:
                 raise SystemExit(f"{Path(path).name} is open in another program: close it there and export again (the new layer is kept as {tmp.name})")
             tmp.unlink(missing_ok=True)
         info = dict(made=time.strftime("%Y-%m-%d %H:%M:%S"), layer_built=self.made, tiff=Path(path).name, background=background,
-                    filters=spec, strengths=dict(zip(PARTS, (float(x) for x in wts))), glow_saturation=float(sat), glow_sizes=self.sizes, gain=gain, gamma=gamma,
+                    filters=spec, strengths=dict(zip(PARTS, (float(x) for x in wts))), glow_saturation=float(sat), uniform=float(even), white_balance=CO.setting(colour), glow_sizes=self.sizes, gain=gain, gamma=gamma,
                     p_ref=self.p_ref, size=[self.W, self.H], meteors=len(uids),
                     list=[dict(uid=r["uid"], file=r["file"], ids=r["ids"], time=r["time"], geminid=r["geminid"], showers=r.get("showers"),
-                               arc_deg=r["arc_deg"], body=r.get("body")) for r in picks])
+                               arc_deg=r["arc_deg"], body=r.get("body"), **(dict(factor=round(self.gains(even)[r["uid"]], 3)) if even else {})) for r in picks])
         Path(path).with_suffix(".json").write_text(json.dumps(info, indent=1), encoding="utf-8")
         return len(uids)

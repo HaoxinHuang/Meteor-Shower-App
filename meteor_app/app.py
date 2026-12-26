@@ -42,7 +42,7 @@ MAC = sys.platform == "darwin"
 if MAC:
     import mac     # noqa: E402
 
-VERSION = "1.2.4"
+VERSION = "1.3"
 PACKED = getattr(sys, "frozen", False) or (MAC and (HERE / "build.txt").is_file())      # the packed app: results and settings lie in the user's own folders
 OWN_HOME = os.environ.get("METEOR_APP_HOME")                                              # tests: a folder of their own, also from source
 HOME = Path(OWN_HOME or Path.home() / "Meteor App") if PACKED or OWN_HOME else HERE
@@ -632,7 +632,7 @@ def picture(run, key, kind):
 
 
 # ------------------------------------------------------------------ steps 2-6 (compose_job.py)
-COMPOSE_STEPS = ("lenses", "measure", "select", "base", "quick", "layer", "export")
+COMPOSE_STEPS = ("lenses", "measure", "select", "base", "quick", "layer", "colours", "export")
 COMPOSE_PICTURES = {"base_check": "base_check.jpg", "layer_preview": "layer_preview.jpg", "layer_check": "layer_check.jpg"}
 VIEWS = {}                 # (results folder, "" or "quick") -> (layer.json mtime, layerview.LayerView): steps 6b, 6c
 VIEWS_LOCK = threading.Lock()
@@ -712,6 +712,10 @@ def _base_part(bj):
                 holdout_px=rep.get("holdout_rms_median"), stars=rep.get("stars"), star_list=bj.get("star_list")) if bj else None
 
 
+def _placed_files(yj):
+    return {m["file"] for m in yj.get("meteors", []) if m.get("placed")}
+
+
 def _layer_part(yj):
     return dict(made=yj.get("made"), base=yj.get("base"), filters=yj.get("filters"), display=yj.get("display"),
                 glow=yj.get("glow"), summary=yj.get("summary"), view=yj.get("view")) if yj else None
@@ -730,6 +734,11 @@ def compose_state(run):
     q = quick_state(c)
     if q:
         out["quick"] = q
+    files = (kept(c / "layer.json", _placed_files) or set()) | (kept(c / "quick" / "layer.json", _placed_files) or set())
+    if files:
+        import colour                                            # the white balance: photos with a meteor on the picture, those read, those without RAW data
+        day = kept(c / colour.FILE, whole) or {}
+        out["colour"] = dict(photos=len(files), known=sum(f in day for f in files), plain=sum(f in day and day[f] is None for f in files))
     for k, n in COMPOSE_PICTURES.items():
         p = c / n
         if p.exists():
@@ -778,6 +787,7 @@ def compose_picks(run, b):
 
 def compose_args(run, step, b):
     """Command line of compose_job.py for one step, from the page's fields (numbers checked here)."""
+    import colour
     args = ["--output", run]
     if step == "measure" and b.get("redo"):
         args.append("--redo")
@@ -792,15 +802,16 @@ def compose_args(run, step, b):
                 raise ValueError("click exactly two stars, or none")
             args += ["--stars", ";".join(f"{float(s['x']):.1f},{float(s['y']):.1f},{s['name']}" for s in stars)]
     num = lambda k, d=1.0: str(float(b[k]) if b.get(k) is not None else d)
+    even, balance = str(min(max(float(num("even", 0.0)), 0.0), 1.0)), json.dumps(colour.setting(b.get("colour")))
     if step == "quick":
         args += ["--n", str(min(max(int(b.get("n") or 30), 1), 300)), "--filters", json.dumps(compose_filters(b)),
                  "--core-size", num("core_size"), "--halo-size", num("halo_size")]
     if step == "layer":
         args += ["--filters", json.dumps(compose_filters(b)), "--core-size", num("core_size"), "--halo-size", num("halo_size"),
-                 "--gain", num("gain"), "--gamma", num("gamma"), "--trail", num("trail"), "--core", num("core"), "--halo", num("halo"), "--sat", num("sat")]
+                 "--gain", num("gain"), "--gamma", num("gamma"), "--trail", num("trail"), "--core", num("core"), "--halo", num("halo"), "--sat", num("sat"), "--even", even, "--colour", balance]
     if step == "export":
         args += ["--filters", json.dumps(compose_filters(b)), "--gain", num("gain"), "--gamma", num("gamma"),
-                 "--trail", num("trail"), "--core", num("core"), "--halo", num("halo"), "--sat", num("sat")]
+                 "--trail", num("trail"), "--core", num("core"), "--halo", num("halo"), "--sat", num("sat"), "--even", even, "--colour", balance]
         bg = b.get("background") or "black"
         if bg not in ("black", "transparent"):
             raise ValueError("the background must be black or transparent")
@@ -885,6 +896,7 @@ class Handler(BaseHTTPRequestHandler):
                 lv = layer_view(norm(q["dir"]), "quick" if q.get("quick") == "1" else "")
                 if lv is None:
                     return self._err("no meteor layer built yet", 404)
+                import colour
                 f = compose_filters(dict(filters=json.loads(q.get("f") or "{}")))
                 L = int(q.get("level") or lv.F)
                 box = tuple(int(float(q[k])) for k in ("x0", "y0", "x1", "y1")) if "x0" in q else None
@@ -892,7 +904,7 @@ class Handler(BaseHTTPRequestHandler):
                     jpg, box, n, ms = lv.jpeg(f, tuple(float(q.get(k, 1)) for k in ("trail", "core", "halo")),
                                               float(q.get("gain", 1)), float(q.get("gamma", 1)), L=L, box=box,
                                               mode=q.get("mode", "screen"), quality=94 if L < lv.F else 88,
-                                              sat=min(max(float(q.get("sat", 1)), 0), 10))
+                                              sat=min(max(float(q.get("sat", 1)), 0), 10), even=min(max(float(q.get("even", 0)), 0), 1), colour=colour.setting(q.get("colour")))
                 self.send_response(200)
                 self.send_header("Content-Type", "image/jpeg")
                 self.send_header("Content-Length", str(len(jpg)))
@@ -1030,7 +1042,7 @@ class Handler(BaseHTTPRequestHandler):
                 labels = dict(lenses="step 5: lens of every camera", measure="step 5: measure the meteors in the RAW files",
                               select="step 5: sort the meteors (shower, duplicates)", base="step 6a: base picture coordinates",
                               quick="step 6b: quick test of the glow", layer="step 6c: place every meteor on the base",
-                              export="step 6c: write the 16-bit TIFF layer")
+                              colours="step 6: read the white balance of the photos", export="step 6c: write the 16-bit TIFF layer")
                 job = start_job("compose_" + step, run, args, labels[step], record, script="compose_job.py")
                 return self._send(200, dict(job=job.info()))
             if u.path == "/api/compose/glow":                       # step 6b: new glow sizes for the test meteors

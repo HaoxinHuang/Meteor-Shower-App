@@ -27,7 +27,7 @@ THE STAGES (menu on the left)
 5  Lenses, tracks     finds each camera's lens from the stars, cuts the meteors out of the RAW files, sorts them
 6a Base picture       your finished sky picture (TIFF, PNG or JPEG; also a stitched panorama); its stars are identified
 6b Quick test         tries the glow on the brightest meteors
-6c Meteors            choose the meteors, set brightness and glow while you watch, then write the TIFF layer
+6c Meteors            choose the meteors, set brightness, colour and glow while you watch, then write the TIFF layer
 
 In Photoshop: put the layer above your picture. Black background: blend mode Screen. Transparent background: Screen or Normal.
 

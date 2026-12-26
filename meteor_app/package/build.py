@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 APP, ROOT = HERE.parent, HERE.parent.parent
 sys.dont_write_bytecode = True
 VERSION = re.search(r'^VERSION = "(.+)"', (APP / "app.py").read_text(encoding="utf-8"), re.M).group(1)
-SCRIPTS = ("app", "fileput", "start_window", "dialog", "compose_job", "finder_job", "strips", "verdicts", "starpick", "skygeom", "basemap", "patterns", "layerview", "meteorstate", "showers", "cameras", "workers", "fastframes", "fasttests", "starfind", "mac", "selftest")
+SCRIPTS = ("app", "fileput", "start_window", "dialog", "compose_job", "finder_job", "strips", "verdicts", "starpick", "skygeom", "basemap", "patterns", "layerview", "colour", "meteorstate", "showers", "cameras", "workers", "fastframes", "fasttests", "starfind", "mac", "selftest")
 SHARED = ("stars", "camera", "astrometry", "meteor")                           # from ../meteor_registration
 GLOW = ("trail_coords", "soften_arrays", "saturate", "blur_gauss", "moffat_kernel", "REL")        # from ../meteor_search_card/overlay_soft.py
 PACKAGES = ("numpy", "scipy", "PIL", "tifffile", "imagecodecs", "rawpy", "psutil", "webview")

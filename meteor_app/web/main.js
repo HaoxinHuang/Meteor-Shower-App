@@ -55,7 +55,7 @@ async function fresh(now) {
 window.addEventListener('focus', fresh);
 document.addEventListener('visibilitychange', fresh);
 const JOB_STAGE = {scan: 's2', run: 's3', strips: 's4', copy: 's4', compose_lenses: 's5', compose_measure: 's5', compose_select: 's5',
-                   compose_base: 's6a', compose_quick: 's6b', compose_layer: 's6c', compose_export: 's6c'};
+                   compose_base: 's6a', compose_quick: 's6b', compose_layer: 's6c', compose_export: 's6c', compose_colours: 's6c'};
 function renderNav() {
   const sum = plan && plan.summary, c = sum && sum.counts;
   const st = {};
@@ -297,6 +297,7 @@ function renderCompose() {
   // 6b
   buildFilterBoxes();
   loadDisplay();
+  renderBalance();
   if (S.layer) {
     const y = S.layer.summary, g = S.layer.glow;
     if (builtFor !== S.layer.made) {                // a new build: the sliders show what it was built and shown with
@@ -307,6 +308,7 @@ function renderCompose() {
         const d = S.layer.display || {};
         for (const k of ['trail', 'core', 'halo']) if (d[k] !== undefined) setPair('w-' + k, d[k]);
         setPair('sat', d.sat === undefined ? 1 : d.sat);        // not kept before version 1.1
+        setPair('even', d.even || 0); setBalance(d.colour);     // not kept before version 1.3
         if (d.gain !== undefined) setPair('gain', d.gain);
         if (d.gamma !== undefined) setPair('gamma', d.gamma);
       }
@@ -329,6 +331,8 @@ function renderCompose() {
   renderQuick();
   applyView();
   countPicks();
+  if (WB.match && wbReady() !== wbShown) { wbShown = wbReady(); liveRefresh(); }      // the white balance has just been read
+  readBalance();
 }
 function viewerEmpty(text) {
   $('v-empty').hidden = false; $('v-empty').textContent = text;
@@ -519,17 +523,17 @@ function drawHist(all, chosen) {
 // ---- 6b, 6c: strengths, display and glow sizes (shared): a range slider and a number box for each
 const GAIN = {toNum: v => Math.exp(v), fromNum: v => Math.log(Math.max(v, 0.01))};
 function pair(id, onChange, conv = {}) {
-  const r = $(id), n = $(id + '-n'), to = conv.toNum || (v => v), from = conv.fromNum || (v => v);
-  r.addEventListener('input', () => { n.value = (+to(+r.value)).toFixed(2); onChange(); });
+  const r = $(id), n = $(id + '-n'), to = conv.toNum || (v => v), from = conv.fromNum || (v => v), digits = conv.digits ?? 2;
+  r.addEventListener('input', () => { n.value = (+to(+r.value)).toFixed(digits); onChange(); });
   n.addEventListener('change', () => { r.value = from(+n.value); onChange(); });
-  pair.conv[id] = {to, from};
+  pair.conv[id] = {to, from, digits};
 }
 pair.conv = {};
-function setPair(id, v) { $(id + '-n').value = (+v).toFixed(2); $(id).value = pair.conv[id].from(+v); }
+function setPair(id, v) { $(id + '-n').value = (+v).toFixed(pair.conv[id].digits); $(id).value = pair.conv[id].from(+v); }
 const val = id => Number($(id + '-n').value);
-const strengths = () => ({trail: val('w-trail'), core: val('w-core'), halo: val('w-halo'), sat: val('sat')});
+const strengths = () => ({trail: val('w-trail'), core: val('w-core'), halo: val('w-halo'), sat: val('sat'), even: val('even'), colour: balance()});
 function displayChanged() {
-  if (run()) localStorage.setItem('display:' + run(), JSON.stringify({trail: val('w-trail'), core: val('w-core'), halo: val('w-halo'), sat: val('sat'),
+  if (run()) localStorage.setItem('display:' + run(), JSON.stringify({trail: val('w-trail'), core: val('w-core'), halo: val('w-halo'), sat: val('sat'), even: val('even'), colour: WB,
     gain: val('gain'), gamma: val('gamma'), layerOnly: $('layer-only').checked}));
   liveRefresh();
 }
@@ -541,12 +545,53 @@ function loadDisplay() {
   if (!d) return;
   for (const k of ['trail', 'core', 'halo']) if (d[k] !== undefined) setPair('w-' + k, d[k]);
   setPair('sat', d.sat === undefined ? 1 : d.sat);              // not kept before version 1.1
+  setPair('even', d.even || 0); setBalance(d.colour);           // not kept before version 1.3
   if (d.gain !== undefined) setPair('gain', d.gain);
   if (d.gamma !== undefined) setPair('gamma', d.gamma);
   $('layer-only').checked = !!d.layerOnly;
 }
-for (const id of ['w-trail', 'w-core', 'w-halo', 'sat', 'gamma']) pair(id, displayChanged);
+for (const id of ['w-trail', 'w-core', 'w-halo', 'sat', 'even', 'gamma']) pair(id, displayChanged);
 pair('gain', displayChanged, GAIN);
+
+// white balance: for all cameras and for each one; "same for all cameras" needs the settings kept in the RAW files, read once per photo
+let WB = {match: false, all: [0, 0], cams: {}};
+const wbReady = () => !!(S && S.colour && S.colour.known >= S.colour.photos);
+const balance = () => Object.assign({}, WB, {match: WB.match && wbReady()});        // what the picture can show now
+const wbNow = () => $('wb-cam').value ? WB.cams[$('wb-cam').value] || [0, 0] : WB.all;
+function setBalance(c) {
+  WB = {match: !!(c && c.match), all: c && c.all || [0, 0], cams: Object.assign({}, c && c.cams)};
+  renderBalance();
+}
+function renderBalance() {
+  const sel = $('wb-cam'), now = sel.value, sign = v => (v > 0 ? '+' : '') + v;
+  const row = (v, name, w) => `<option value="${esc(v)}">${esc(name)}${w && (w[0] || w[1]) ? ` (${sign(w[0])}, ${sign(w[1])})` : ''}</option>`;
+  const cams = S && S.select ? S.select.bodies.map(b => b[0]) : [];
+  sel.innerHTML = row('', T('all cameras'), WB.all) + cams.map(k => row(k, k, WB.cams[k])).join('');
+  sel.value = cams.includes(now) ? now : '';
+  $('wb-match').checked = WB.match;
+  setPair('temp', wbNow()[0]); setPair('tint', wbNow()[1]);
+  const c = S && S.colour;
+  const lost = lastJob && lastJob.kind === 'compose_colours' && ['failed', 'stopped'].includes(lastJob.status);
+  $('wb-note').className = lost && WB.match && !wbReady() ? 'warn' : 'hint';
+  $('wb-note').textContent = !WB.match || !c ? '' : !wbReady() && lost ? T('The white balance could not be read. Connect the drive with the photos, then tick the box again.') : !wbReady() ? T('Reading the white balance of {0} photos, once…', c.photos - c.known)
+    : c.plain ? T('{0} of {1} photos have no RAW data and keep their colour: use the sliders for them.', c.plain, c.photos) : '';
+}
+let wbShown = null, wbAsked = '';                                    // once per build: a drive that is away must not start the job again and again
+function readBalance() {
+  const key = run() + (S && S.layer ? S.layer.made : '') + (S && S.quick ? S.quick.made : '');
+  if (!WB.match || !S || !S.colour || wbReady() || building || wbAsked === key || lastJob && lastJob.status === 'running') return;
+  wbAsked = key;
+  start('colours');
+}
+function balanceChanged() {
+  const v = [val('temp'), val('tint')], k = $('wb-cam').value;
+  if (!k) WB.all = v; else if (v[0] || v[1]) WB.cams[k] = v; else delete WB.cams[k];
+  renderBalance(); displayChanged();
+}
+for (const id of ['temp', 'tint']) pair(id, balanceChanged, {digits: 0});
+$('wb-cam').onchange = renderBalance;
+$('wb-match').onchange = () => { WB.match = $('wb-match').checked; wbAsked = ''; renderBalance(); displayChanged(); readBalance(); };
+$('wb-reset').onclick = () => { setBalance(null); displayChanged(); };
 for (const id of ['s-core', 's-halo']) {
   pair(id, sizeChanged);
   $(id).addEventListener('pointerdown', () => {      // the helper's workers need 2-4 s to start: begin while the slider is still moving
@@ -554,7 +599,7 @@ for (const id of ['s-core', 's-halo']) {
   });
 }
 $('layer-only').onchange = displayChanged;
-$('glow-reset').onclick = () => { for (const id of ['w-trail', 'w-core', 'w-halo', 'sat', 'gain', 'gamma']) setPair(id, 1); displayChanged(); };
+$('glow-reset').onclick = () => { for (const id of ['w-trail', 'w-core', 'w-halo', 'sat', 'gain', 'gamma']) setPair(id, 1); setPair('even', 0); displayChanged(); };
 const liveRefresh = () => viewer.live();
 
 function buildNote() {
@@ -565,7 +610,7 @@ function buildNote() {
       : glowBusy ? `<span class="warn">${T('Making the new glow…')}</span>`
       : !quickUsable() ? `<span class="warn">${T('The base picture was changed or solved again: press Test the glow.')}</span>`
       : quickSizesDiffer() ? `<span class="warn">${T('Glow size changed since the test: move a size slider or press Test the glow.')}</span>`
-      : T('A new glow size shows after 1–3 s (a few seconds more the first time); strengths, saturation, brightness and stretch at once.');
+      : T('A new glow size shows after 1–3 s (a few seconds more the first time); strengths, saturation, white balance, brightness and stretch at once.');
     return;
   }
   const n = S.select.summary.meteors, est = Math.max(10, Math.round(n * 0.03 / 10) * 10);
@@ -574,14 +619,14 @@ function buildNote() {
   const g = S.layer.glow || {core_size: 1, halo_size: 1};
   const changed = Math.abs(val('s-core') - g.core_size) > 1e-6 || Math.abs(val('s-halo') - g.halo_size) > 1e-6;
   $('build-note').innerHTML = changed ? `<span class="warn">${T('Glow size changed since the build: build again to see it.')}</span> ${what}`
-    : T('The meteor choice, strengths, saturation, brightness and stretch show at once; only the glow sizes need a new build.');
+    : T('The meteor choice, strengths, saturation, white balance, brightness and stretch show at once; only the glow sizes need a new build.');
 }
 
 // ---- 6b, 6c: the picture (web/viewer.js)
 const viewer = new LayerViewer($('v-canvas'), {
   url: (L, box) => {
     const w = strengths();
-    let u = `/api/compose/view?dir=${enc(run())}${viewMode === 'quick' ? '&quick=1' : ''}&f=${enc(JSON.stringify(filters()))}&trail=${w.trail}&core=${w.core}&halo=${w.halo}&sat=${w.sat}` +
+    let u = `/api/compose/view?dir=${enc(run())}${viewMode === 'quick' ? '&quick=1' : ''}&f=${enc(JSON.stringify(filters()))}&trail=${w.trail}&core=${w.core}&halo=${w.halo}&sat=${w.sat}&even=${w.even}&colour=${enc(JSON.stringify(w.colour))}` +
             `&gain=${val('gain')}&gamma=${val('gamma')}&mode=${$('layer-only').checked ? 'layer' : 'screen'}&level=${L}`;
     if (box) u += `&x0=${box[0]}&y0=${box[1]}&x1=${box[2]}&y1=${box[3]}`;
     return u;

@@ -33,6 +33,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "meteor_finder"))
+import colour as CO                                              # noqa: E402
 import skygeom as G                                              # noqa: E402
 from fileput import put                                          # noqa: E402
 import meteorstate as MS                                         # noqa: E402
@@ -1374,9 +1375,27 @@ def screen(b, m):
     return 1 - (1 - b) * (1 - m)
 
 
-def tiff_name(n, gain, gamma, wts, background="black", sat=1.0):
+def photo_colours(a):
+    """The white balance of every photo with a meteor on the picture (full layer and quick test): colour.read.  Done once per photo."""
+    run = Path(a.output)
+    out = cdir(run)
+    log = Log(out / "job_colours.log")
+    files = set()
+    for p in (out / "layer.json", out / "quick" / "layer.json"):
+        try:
+            files |= {m["file"] for m in json.loads(p.read_text(encoding="utf-8"))["meteors"] if m.get("placed")}
+        except (OSError, ValueError):
+            pass
+    if not files:
+        raise SystemExit("no meteor layer built yet")
+    CO.read(out, settings(run)["input"], files, log)
+
+
+def tiff_name(n, gain, gamma, wts, background="black", sat=1.0, even=0.0, colour=None):
     parts = "" if tuple(wts) == (1.0, 1.0, 1.0) else "_trail{:.2f}_core{:.2f}_halo{:.2f}".format(*wts)
     parts += "" if sat == 1 else f"_glowcolour{sat:.2f}"
+    parts += "" if not even else f"_uniform{even:.2f}"
+    parts += "" if CO.neutral(CO.setting(colour)) else "_whitebalance"
     return f"meteor_layer_{n}meteors_gain{gain:.2f}_stretch{gamma:.2f}{parts}{'_transparent' if background == 'transparent' else ''}.tif"
 
 
@@ -1418,10 +1437,12 @@ def export(a):
     wts = (a.trail, a.core, a.halo)
     n = len(lv.picks(fspec))
     bg = getattr(a, "background", "black")
-    path = out / (clean_tiff_name(a.name) if getattr(a, "name", "") else tiff_name(n, a.gain, a.gamma, wts, bg, a.sat))
-    log(f"export: {n} meteors ({json.dumps(fspec)}), strengths {wts}, glow saturation {a.sat:.2f}, brightness {a.gain:.2f}, stretch {a.gamma:.2f}, "
+    path = out / (clean_tiff_name(a.name) if getattr(a, "name", "") else tiff_name(n, a.gain, a.gamma, wts, bg, a.sat, a.even, a.colour))
+    log(f"export: {n} meteors ({json.dumps(fspec)}), strengths {wts}, glow saturation {a.sat:.2f}, uniform {a.even:.2f}, brightness {a.gain:.2f}, stretch {a.gamma:.2f}, "
         f"{bg} background")
-    lv.export(fspec, wts, a.gain, a.gamma, path, log=log, background=bg, sat=a.sat)
+    if CO.setting(a.colour)["match"]:
+        CO.read(out, settings(run)["input"], {m["file"] for m in lv.rows.values()}, log)
+    lv.export(fspec, wts, a.gain, a.gamma, path, log=log, background=bg, sat=a.sat, even=a.even, colour=a.colour)
     log(f"16-bit layer written: {path} (and the list of meteors {path.with_suffix('.json').name})")
 
 
@@ -1523,7 +1544,7 @@ def layer(a):
                 local_fit_stars_median=float(np.median([x["local_fit"]["n"] for x in placed])) if placed else None)
     save_json(out / "layer.json", dict(made=time.strftime("%Y-%m-%d %H:%M:%S"), base=bj["base"],
                                        view=dict(id=bid, size=[W, H], levels=levels, base_key=key, base_made=bj.get("made")),
-                                       filters=fspec, display=dict(gain=a.gain, gamma=a.gamma, trail=a.trail, core=a.core, halo=a.halo, sat=a.sat),
+                                       filters=fspec, display=dict(gain=a.gain, gamma=a.gamma, trail=a.trail, core=a.core, halo=a.halo, sat=a.sat, even=a.even, colour=CO.setting(a.colour)),
                                        glow=dict(core_size=sizes[0], halo_size=sizes[1]), summary=summ, meteors=reps))
     log(f"layer done: {summ['placed']} of {summ['candidates']} meteors placed; left out: {dict(why)}; "
         f"p_ref {p_ref:.4g}, local star fits median {summ['local_fit_stars_median']} stars, {summ['local_fit_rms_median'] or 0:.2f} px")
@@ -1531,13 +1552,20 @@ def layer(a):
     lv = LV.LayerView(run, pick=pick)
     wts = (a.trail, a.core, a.halo)
     shown = lv.picks(fspec)
-    jpg, _, _, _ = lv.jpeg(fspec, wts, a.gain, a.gamma, sat=a.sat)
+    a.colour = CO.setting(a.colour)
+    if a.colour["match"]:
+        try:
+            CO.read(out, settings(run)["input"], {m["file"] for m in placed}, log)
+        except SystemExit as err:                                           # the build itself is complete
+            log(f"  first view without the same white balance: {err}")
+            a.colour["match"] = False
+    jpg, _, _, _ = lv.jpeg(fspec, wts, a.gain, a.gamma, sat=a.sat, even=a.even, colour=a.colour)
     (out / "layer_preview.jpg").write_bytes(jpg)
     log(f"first view: {len(shown)} of the placed meteors pass the page's filter; preview layer_preview.jpg")
     if shown:
         uids = [r["uid"] for r in shown]
         check_sheet(run, lambda x0, y0, x1, y1: lv.base[1][y0:y1, x0:x1].astype(np.float32) / 255,
-                    lambda x0, y0, x1, y1: lv.region(uids, wts, 1, x0, y0, x1, y1, a.sat),
+                    lambda x0, y0, x1, y1: lv.region(uids, wts, 1, x0, y0, x1, y1, a.sat, a.even, a.colour),
                     [lv.rows[u] for u in uids], (lv.W, lv.H), a.gain, a.gamma, p_ref)
     if a.export:
         a.filters = json.dumps(fspec)
@@ -1812,6 +1840,8 @@ def main():
     for q in ("--trail", "--core", "--halo"):
         p.add_argument(q, type=float, default=1.0, help="strength of this part (1 = approved)")
     p.add_argument("--sat", type=float, default=1.0, help="colour saturation of the two glows: 0 grey, 1 approved")
+    p.add_argument("--even", type=float, default=0.0, help="uniform brightness: 0 natural, 1 all meteors alike")
+    p.add_argument("--colour", default="", help='white balance, JSON: {"match": true, "all": [temperature, tint], "cams": {"camera folder": [10, -5]}}')
     p.add_argument("--gain", type=float, default=1.0, help="brightness")
     p.add_argument("--gamma", type=float, default=1.0, help="stretch exponent of the layer")
     p.add_argument("--export", action="store_true", help="also write the 16-bit TIFF layer")
@@ -1836,12 +1866,16 @@ def main():
     for q in ("--trail", "--core", "--halo"):
         p.add_argument(q, type=float, default=1.0)
     p.add_argument("--sat", type=float, default=1.0)
+    p.add_argument("--even", type=float, default=0.0)
+    p.add_argument("--colour", default="")
+    p = sub.add_parser("colours", help="read the white balance setting of the photos from their RAW files, for --colour with match")
+    p.add_argument("--output", required=True)
     a = ap.parse_args()
     if verdicts.missing(a.output, a.cmd):
         raise SystemExit(verdicts.missing(a.output, a.cmd))
     try:
         {"lenses": lenses, "measure": measure, "select": select, "base": base, "layer": layer, "quick": quick, "glowserver": glowserver,
-         "export": export}[a.cmd](a)
+         "export": export, "colours": photo_colours}[a.cmd](a)
     except SystemExit:
         raise
     except Exception:
