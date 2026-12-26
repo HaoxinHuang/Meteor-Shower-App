@@ -4,7 +4,7 @@
 
 **一晩分の写真から流星を探し、仕上げた星空写真の上に、星の位置に合わせて正しく配置します。**
 
-![1 枚の星空写真に配置した 262 個のふたご座流星](pictures/result.jpg)
+![1 枚の星空写真に配置した 262 個のふたご座流星](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/result.jpg)
 
 *1 枚のパノラマに配置した 262 個のふたご座流星。複数のカメラで、複数の夜に撮影しました。どの流星も、元の写真で周囲に写っている星を使って配置しています。*
 
@@ -23,7 +23,7 @@
 
 ## 動画
 
-[![デモ動画、30 秒](pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
+[![デモ動画、30 秒](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
 
 *デモ動画、30 秒、音声なし、文字は英語です。クリックするとダウンロードします（9 MB）。*
 
@@ -60,19 +60,19 @@ RAW データから流星を切り出し、流星群ごとに分類する（35 �
 
 | | |
 |---|---|
-| [![流星を探す](pictures/step_1_find_ja.jpg)](pictures/step_1_find_ja.jpg) | [![星を特定する](pictures/step_2_sky_ja.jpg)](pictures/step_2_sky_ja.jpg) |
-| [![流星群ごとに分類する](pictures/step_3_sort_ja.jpg)](pictures/step_3_sort_ja.jpg) | [![星に合わせて配置する](pictures/step_4_place_ja.jpg)](pictures/step_4_place_ja.jpg) |
-| [![流星を強調する](pictures/step_5_enhance_ja.jpg)](pictures/step_5_enhance_ja.jpg) | [![写真に合成する](pictures/step_6_merge_ja.jpg)](pictures/step_6_merge_ja.jpg) |
+| [![流星を探す](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_1_find_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_1_find_ja.jpg) | [![星を特定する](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_2_sky_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_2_sky_ja.jpg) |
+| [![流星群ごとに分類する](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_3_sort_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_3_sort_ja.jpg) | [![星に合わせて配置する](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_4_place_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_4_place_ja.jpg) |
+| [![流星を強調する](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_5_enhance_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_5_enhance_ja.jpg) | [![写真に合成する](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_6_merge_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_6_merge_ja.jpg) |
 
-[![流星の見た目をそろえる：左は明るさと色が撮影したまま、右はそろえた後](pictures/even_ja.jpg)](pictures/even_ja.jpg)
+[![流星の見た目をそろえる：左は明るさと色が撮影したまま、右はそろえた後](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_ja.jpg)
 
 *バージョン 1.3 の新機能：すべてのカメラを同じホワイトバランスにできます。色温度と色かぶり補正は、全カメラまたは 1 台ずつ調整できます。暗い流星と明るい流星の明るさを、スライダー 1 つで近づけられます。*
 
-![目視確認：人工衛星は 3 枚すべてに、流星は 1 枚だけに写る](pictures/app_review_ja.jpg)
+![目視確認：人工衛星は 3 枚すべてに、流星は 1 枚だけに写る](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_review_ja.jpg)
 
 *目視確認。上の線は 3 枚すべてに写っているので人工衛星、下の線は 1 枚だけに写っているので流星です。*
 
-![写真に流星を配置するページ](pictures/app_meteors_ja.jpg)
+![写真に流星を配置するページ](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_meteors_ja.jpg)
 
 *最後の手順。スライダーを動かすと、写真の表示も変わります。*
 

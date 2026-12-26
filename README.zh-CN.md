@@ -4,7 +4,7 @@
 
 **从一整夜的照片中找出流星，并按照星星的位置，把它们准确地放到你修好的星空照片上。**
 
-![一张星空照片上的 262 颗双子座流星](pictures/result.jpg)
+![一张星空照片上的 262 颗双子座流星](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/result.jpg)
 
 *一张全景图上的 262 颗双子座流星，来自几台相机和几个夜晚。每颗流星都是根据它自己照片中周围的星星来放置的。*
 
@@ -23,7 +23,7 @@
 
 ## 视频
 
-[![演示视频，30 秒](pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
+[![演示视频，30 秒](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
 
 *演示视频，30 秒，无声音，文字为英文。点击即可下载（9 MB）。*
 
@@ -60,19 +60,19 @@
 
 | | |
 |---|---|
-| [![找出流星](pictures/step_1_find_zh.jpg)](pictures/step_1_find_zh.jpg) | [![识别星星](pictures/step_2_sky_zh.jpg)](pictures/step_2_sky_zh.jpg) |
-| [![按流星雨分类](pictures/step_3_sort_zh.jpg)](pictures/step_3_sort_zh.jpg) | [![按星星放置](pictures/step_4_place_zh.jpg)](pictures/step_4_place_zh.jpg) |
-| [![增强流星](pictures/step_5_enhance_zh.jpg)](pictures/step_5_enhance_zh.jpg) | [![与你的照片合成](pictures/step_6_merge_zh.jpg)](pictures/step_6_merge_zh.jpg) |
+| [![找出流星](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_1_find_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_1_find_zh.jpg) | [![识别星星](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_2_sky_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_2_sky_zh.jpg) |
+| [![按流星雨分类](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_3_sort_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_3_sort_zh.jpg) | [![按星星放置](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_4_place_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_4_place_zh.jpg) |
+| [![增强流星](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_5_enhance_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_5_enhance_zh.jpg) | [![与你的照片合成](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_6_merge_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_6_merge_zh.jpg) |
 
-[![让流星协调一致：左图亮度和颜色与拍摄时相同，右图已调匀](pictures/even_zh.jpg)](pictures/even_zh.jpg)
+[![让流星协调一致：左图亮度和颜色与拍摄时相同，右图已调匀](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_zh.jpg)
 
 *1.3 版新增：所有相机使用同一白平衡；色温和色调可以对所有相机或单独一台相机调整；用一个滑块让暗弱和明亮的流星亮度接近。*
 
-![目视检查：卫星在三张照片中都有，流星只在一张中出现](pictures/app_review_zh.jpg)
+![目视检查：卫星在三张照片中都有，流星只在一张中出现](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_review_zh.jpg)
 
 *目视检查。上面的亮线在三张照片中都有：是卫星。下面的亮线只在一张照片中出现：是流星。*
 
-![把流星放到照片上的页面](pictures/app_meteors_zh.jpg)
+![把流星放到照片上的页面](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_meteors_zh.jpg)
 
 *最后一步。照片会随着滑块变化。*
 

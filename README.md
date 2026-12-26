@@ -4,7 +4,7 @@
 
 **Finds the meteors in a night of photos and places them on your finished sky picture, at the right position among the stars.**
 
-![262 Geminids on one sky picture](pictures/result.jpg)
+![262 Geminids on one sky picture](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/result.jpg)
 
 *262 Geminids of several cameras and nights on one panorama. Every meteor was placed by the stars around it in its own photo.*
 
@@ -23,7 +23,7 @@ The warning comes once, because the app has no paid signature. Each ZIP holds a 
 
 ## Videos
 
-[![Demo video, 30 seconds](pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
+[![Demo video, 30 seconds](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
 
 *Demo video, 30 seconds, without sound. A click downloads it (9 MB).*
 
@@ -60,19 +60,19 @@ A meteor whose surroundings do not show enough stars in your picture is left out
 
 | | |
 |---|---|
-| [![Find the meteors](pictures/step_1_find_en.jpg)](pictures/step_1_find_en.jpg) | [![Identify the stars](pictures/step_2_sky_en.jpg)](pictures/step_2_sky_en.jpg) |
-| [![Sort by meteor shower](pictures/step_3_sort_en.jpg)](pictures/step_3_sort_en.jpg) | [![Place by the stars](pictures/step_4_place_en.jpg)](pictures/step_4_place_en.jpg) |
-| [![Enhance the meteor](pictures/step_5_enhance_en.jpg)](pictures/step_5_enhance_en.jpg) | [![Merge with your picture](pictures/step_6_merge_en.jpg)](pictures/step_6_merge_en.jpg) |
+| [![Find the meteors](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_1_find_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_1_find_en.jpg) | [![Identify the stars](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_2_sky_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_2_sky_en.jpg) |
+| [![Sort by meteor shower](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_3_sort_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_3_sort_en.jpg) | [![Place by the stars](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_4_place_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_4_place_en.jpg) |
+| [![Enhance the meteor](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_5_enhance_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_5_enhance_en.jpg) | [![Merge with your picture](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_6_merge_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/step_6_merge_en.jpg) |
 
-[![Make the meteors match: brightness and colours as photographed, and evened out](pictures/even_en.jpg)](pictures/even_en.jpg)
+[![Make the meteors match: brightness and colours as photographed, and evened out](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_en.jpg)
 
 *New in version 1.3: one white balance for all cameras, temperature and tint for all cameras or for one, and a slider that makes faint and bright meteors alike.*
 
-![Check by eye: a satellite in all three photos, a meteor in only one](pictures/app_review.jpg)
+![Check by eye: a satellite in all three photos, a meteor in only one](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_review.jpg)
 
 *Check by eye. The upper line is in all three photos: a satellite. The lower one is in one photo only: a meteor.*
 
-![The page with the meteors on the picture](pictures/app_meteors.jpg)
+![The page with the meteors on the picture](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_meteors.jpg)
 
 *The last stage. The picture follows the sliders.*
 
