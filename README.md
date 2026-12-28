@@ -124,4 +124,4 @@ The folders must stay next to each other. The code was written with the help of 
 
 ## Licence
 
-[MIT](LICENSE): use it, change it, share it; keep the name of the author. The star list has a licence of its own (CC BY-SA 4.0), see [CREDITS.md](CREDITS.md). The pictures in `pictures` and the video show real night photos and are not under the MIT licence; please ask before you use them elsewhere.
+[MIT](LICENSE): use it, change it, share it; keep the name of the author. The star list has a licence of its own (CC BY-SA 4.0), see [CREDITS.md](CREDITS.md). The pictures in `pictures`, the trailer and the demo video show real night photos and are not under the MIT licence; please ask before you use them elsewhere.

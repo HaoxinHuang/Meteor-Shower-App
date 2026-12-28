@@ -104,4 +104,4 @@
 
 ## 许可
 
-[MIT 许可证](LICENSE)：可以使用、修改和分享，但请保留作者的名字。恒星列表有自己的许可（CC BY-SA 4.0），见 [CREDITS.md](CREDITS.md)。`pictures` 中的图片和视频是真实的夜空照片，不在 MIT 许可之内；要用在别处，请先询问。
+[MIT 许可证](LICENSE)：可以使用、修改和分享，但请保留作者的名字。恒星列表有自己的许可（CC BY-SA 4.0），见 [CREDITS.md](CREDITS.md)。`pictures` 中的图片、宣传片和演示视频是真实的夜空照片，不在 MIT 许可之内；要用在别处，请先询问。
