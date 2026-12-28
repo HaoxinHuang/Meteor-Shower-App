@@ -25,6 +25,15 @@
 
 因为程序没有付费的数字签名，电脑会提示一次。每个 ZIP 里都有中文说明：`使用说明.txt`。
 
+### 1.3.2 版新增
+
+- **长流星保留完整长度。** 程序沿着流星的光迹一直找到真正的两端，并保留暗弱的尾部。
+- **拼接的全景图。** 位于接缝旁边的流星现在也能放置，前提是周围的星星能证明它的位置。
+- **目视检查：** 用鼠标滚轮缩放，最多可看到整张照片，还可以拖动图片。
+- **两台相机拍到同一颗流星时，** 只显示一次。
+
+旧版本的结果仍然可以使用。要得到完整长度，请在第 5 步重新测量并分类，然后重新生成图层；程序会提醒你。
+
 ## 视频
 
 [![演示视频，30 秒](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
@@ -36,7 +45,7 @@
 | **自己操作程序**，4 分钟 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
 | **让 AI 助手操作程序**，3 分钟 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
 
-每个文件 40 到 69 MB。第一个指南中的窗口是 1.0 版，现在的样子略有不同。视频中没有 1.3 版新增的设置。第二个指南最后短暂出现的 Sky Solver 是另一个独立的程序，本页不提供。
+每个文件 40 到 69 MB。第一个指南中的窗口是 1.0 版，现在的样子略有不同。视频中没有 1.3 版及之后新增的功能。第二个指南最后短暂出现的 Sky Solver 是另一个独立的程序，本页不提供。
 
 ## 程序做什么
 
@@ -70,7 +79,7 @@
 
 [![让流星协调一致：左图亮度和颜色与拍摄时相同，右图已调匀](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_zh.jpg)
 
-*1.3 版新增：所有相机使用同一白平衡；色温和色调可以对所有相机或单独一台相机调整；用一个滑块让暗弱和明亮的流星亮度接近。*
+*从 1.3 版起：所有相机使用同一白平衡；色温和色调可以对所有相机或单独一台相机调整；用一个滑块让暗弱和明亮的流星亮度接近。*
 
 ![目视检查：卫星在三张照片中都有，流星只在一张中出现](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_review_zh.jpg)
 
@@ -90,8 +99,10 @@
 
 - 搜索时读取的是每个 RAW 文件里的预览图。如果相机没有较大的预览图，能找到的暗弱流星会少一些。
 - 暗弱的卫星闪光有时无法与暗弱的流星区分，所以需要你目视检查。
+- 拼接的全景图在接缝处会错开几个像素。跨过接缝的流星无法同时与两边对齐（测试中最多偏差 6.5 像素）。
+- 暗弱的尾部是用统计方法找到的，个别尾部可能其实是同一条线上的星星或噪点。
 - 统一白平衡需要 RAW 文件。JPEG 照片保持原来的颜色，但色温和色调滑块对它们同样有效。没有测试过 DNG 文件。
-- 没有测试过：赤道仪跟踪拍摄、长焦镜头、有月光的天空，以及在 Mac 上处理几千张照片。Mac 版在一台 MacBook Air（M1，8 GB）上测试过，最后一次测试的是 1.2.3 版。1.3 版的 Mac 文件目前只在 Windows 上检查过。
+- 没有测试过：赤道仪跟踪拍摄、长焦镜头、有月光的天空，以及在 Mac 上处理几千张照片。Mac 版在一台 MacBook Air（M1，8 GB）上测试过，最后一次测试的是 1.2.3 版。1.3.2 版的 Mac 文件目前只在 Windows 上检查过。
 - 中文和日文没有经过母语者检查，欢迎指正。
 
 ## 问题和建议

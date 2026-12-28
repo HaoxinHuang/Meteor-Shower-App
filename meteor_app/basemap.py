@@ -735,17 +735,27 @@ class BaseMap:
         self.T = int(T)
         self.ny, self.nx = -(-self.H // self.T), -(-self.W // self.T)
         self.tiles = {}
+        self.guide = None                    # the projection of the whole picture: None (not looked for yet), False (there is none) or a Projection
 
     def centre_px(self, iy, ix):
         return np.array([min((ix + 0.5) * self.T, (self.W + ix * self.T) / 2), min((iy + 0.5) * self.T, (self.H + iy * self.T) / 2)])
 
     def to_dict(self):
-        return dict(H=self.H, W=self.W, T=self.T, tiles={f"{iy},{ix}": t.to_dict() for (iy, ix), t in self.tiles.items()})
+        return dict(H=self.H, W=self.W, T=self.T, tiles={f"{iy},{ix}": t.to_dict() for (iy, ix), t in self.tiles.items()},
+                    **({} if self.guide is None else dict(guide=self.guide and self.guide.to_dict())))
+
+    def projection(self, log=None):
+        """The one projection of the whole picture (find_projection), or None.  Looked for once; a picture solved before version 1.3.2 has none saved."""
+        if self.guide is None:
+            self.guide = find_projection(*tile_samples(self), (self.W, self.H), log) or False if self.tiles else False
+        return self.guide or None
 
     @classmethod
     def from_dict(cls, d):
         m = cls((d["H"], d["W"]), d["T"])
         m.tiles = {tuple(int(v) for v in k.split(",")): Tile.from_dict(t) for k, t in d["tiles"].items()}
+        if "guide" in d:
+            m.guide = Projection.from_dict(d["guide"]) if d["guide"] else False
         return m
 
     def _contrib(self, P, trusted_only=True):
@@ -1323,3 +1333,420 @@ def local_fit(bm, centre, Pd, V, radius=600, min_stars=25, max_rms=1.6, path=Non
             rep["why"] = f"only {min(cnt)} matched stars within {path_r} px of a point of the meteor"
             return None, rep
     return lf, rep
+
+
+# --------------------------------------------------------------------- one projection for the whole picture
+# 2026-12-28, version 1.3.2.  A stitched panorama has jumps of some px at its seams.  A tile that lies on a seam fits neither side, stays
+# unsolved, and the tiles beyond it are predicted wrongly (docs/version_1_3_2.md).  The picture as a whole still follows the one formula with
+# which PTGui, Hugin or Photoshop made it.  This formula is found from the solved tiles, and the stars near a meteor then give only the small
+# rest.  It is used for the meteors that the tile map alone cannot place.
+class Projection:
+    """The picture as one projection of the sky:  d = K v (camera directions: x right, y down, z ahead),
+        round      R = f tan(k th) / k,  f th (k = 0),  f sin(k th) / k (k < 0),  along the direction (dx, dy); th: angle from z
+                   k = 1 rectilinear, 0.5 stereographic, 0 equidistant fisheye, -0.5 equisolid, -1 orthographic
+        cylinder   X = f A,  Y = f tan(k h) / k      A: azimuth, h: height; k = 1 cylindrical, 0 equirectangular
+        mercator   X = f A,  Y = f ln tan(pi/4 + h/2)
+        panini     X = f S sin A,  Y = f S tan h,  S = (k + 1) / (k + cos A)
+        pixel = (cx, cy) + turn(t) (m X, a Y)          a: height scale, m = -1: mirrored picture
+    It has the two functions of BaseMap that the later steps ask for: sky_to_pix, pix_to_sky."""
+    KINDS = dict(round=(-0.98, 1.0), cylinder=(-0.98, 1.0), mercator=(0.0, 0.0), panini=(0.0, 2.0))         # range of k
+
+    def __init__(self, kind, rot, f, cx, cy, k=0.0, a=1.0, t=0.0, m=1, info=None):
+        from scipy.spatial.transform import Rotation
+        self.kind, self.rot, self.m, self.info = kind, np.asarray(rot, float), int(m), dict(info or {})
+        self.f, self.cx, self.cy, self.k, self.a, self.t = (float(x) for x in (f, cx, cy, k, a, t))
+        self.K = Rotation.from_rotvec(self.rot).as_matrix()
+
+    def to_dict(self):
+        return dict(kind=self.kind, rot=self.rot.tolist(), m=self.m, info=self.info, **{n: getattr(self, n) for n in ("f", "cx", "cy", "k", "a", "t")})
+
+    @classmethod
+    def from_dict(cls, d):
+        return cls(**d)
+
+    def name(self):
+        if self.kind == "round":
+            near = {"rectilinear": 1.0, "stereographic": 0.5, "equidistant (fisheye)": 0.0, "equisolid (fisheye)": -0.5, "orthographic": -1.0}
+        elif self.kind == "cylinder":
+            near = {"cylindrical": 1.0, "equirectangular": 0.0}
+        else:
+            return {"mercator": "Mercator", "panini": "Panini (Vedutismo)"}[self.kind]
+        n = min(near, key=lambda q: abs(near[q] - self.k))
+        return n if abs(near[n] - self.k) < 0.04 else f"between projections, nearest {n}"
+
+    @staticmethod
+    def _law(k, u):
+        return np.tan(k * u) / k if k > 1e-6 else np.sin(k * u) / k if k < -1e-6 else u
+
+    @staticmethod
+    def _unlaw(k, r):
+        return np.arctan(k * r) / k if k > 1e-6 else np.arcsin(np.where(np.abs(k * r) <= 1, k * r, np.nan)) / k if k < -1e-6 else r
+
+    def sky_to_pix(self, V, iters=None, trusted_only=None):
+        x, y, z = (np.atleast_2d(np.asarray(V, float)) @ self.K.T).T
+        k, half = self.k, np.pi / 2
+        with np.errstate(divide="ignore", invalid="ignore"):
+            if self.kind == "round":
+                h = np.hypot(x, y)
+                th = np.arctan2(h, z)
+                r = np.where((np.abs(k) * th < half - 0.02) & (th < 3.1), self._law(k, th), np.nan) / np.maximum(h, 1e-12)
+                X, Y = r * x, r * y
+            else:
+                A, h = np.arctan2(x, z), np.arcsin(np.clip(y, -1, 1))
+                if self.kind == "cylinder":
+                    X, Y = A, np.where(np.abs(k * h) < half - 0.02, self._law(k, h), np.nan)
+                elif self.kind == "mercator":
+                    X, Y = A, np.where(np.abs(h) < half - 0.005, np.arctanh(np.clip(y, -1 + 1e-12, 1 - 1e-12)), np.nan)
+                else:
+                    S = np.where(k + np.cos(A) > 0.05, (k + 1) / (k + np.cos(A)), np.nan)
+                    X, Y = S * np.sin(A), np.where(np.abs(h) < half - 0.05, S * np.tan(h), np.nan)
+        X, Y, c, s = self.m * self.f * X, self.a * self.f * Y, np.cos(self.t), np.sin(self.t)
+        return np.stack([self.cx + c * X - s * Y, self.cy + s * X + c * Y], -1)
+
+    def rays(self, P):
+        """Pixels -> camera directions; NaN where the projection has no point."""
+        p = np.atleast_2d(np.asarray(P, float)) - (self.cx, self.cy)
+        c, s, k = np.cos(self.t), np.sin(self.t), self.k
+        X, Y = (c * p[:, 0] + s * p[:, 1]) * self.m / self.f, (-s * p[:, 0] + c * p[:, 1]) / (self.a * self.f)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            if self.kind == "round":
+                r = np.hypot(X, Y)
+                th = self._unlaw(k, r)
+                th = np.where(th < np.pi, th, np.nan)
+                q = np.sin(th) / np.maximum(r, 1e-12)
+                return np.stack([q * X, q * Y, np.cos(th)], -1)
+            if self.kind == "cylinder":
+                A, h = X, self._unlaw(k, Y)
+                h = np.where(np.abs(h) <= np.pi / 2, h, np.nan)
+            elif self.kind == "mercator":
+                A, h = X, np.arcsin(np.tanh(Y))
+            else:
+                q = (X / (k + 1)) ** 2
+                ca = (-q * k + np.sqrt(q * q * k * k - (q + 1) * (q * k * k - 1))) / (q + 1)
+                A = np.arctan2(X * (k + ca) / (k + 1), ca)
+                h = np.arctan(Y * (k + ca) / (k + 1))
+            A = np.where(np.abs(A) <= np.pi, A, np.nan)
+        return np.stack([np.cos(h) * np.sin(A), np.sin(h), np.cos(h) * np.cos(A)], -1)
+
+    def pix_to_sky(self, P, trusted_only=None):
+        return self.rays(P) @ self.K
+
+
+GUIDE_MED = 0.25         # deg: a projection is used when the solved tiles lie this near to it (median)
+
+
+def tile_samples(bm, most=800):
+    """Pixels and their directions at the trusted cells of all tiles, inside the picture; about `most` in all."""
+    P, D, per_tile = [], [], int(np.clip(most // max(len(bm.tiles), 1), 4, 16))
+    for t in bm.tiles.values():
+        iy, ix = np.nonzero(t.cover)
+        p = t.pc + t.S * ((np.stack([ix, iy], -1) + 0.5) * 2 / t.NC - 1)
+        p = p[(np.abs(p - t.pc) < 0.8 * t.S).all(1) & (p >= 0).all(1) & (p < (bm.W, bm.H)).all(1)]
+        p = p[np.unique(np.linspace(0, len(p) - 1, per_tile).round().astype(int))] if len(p) else p
+        P.append(p)
+        D.append(t.inv(p) if len(p) else np.zeros((0, 3)))
+    return np.vstack(P), np.vstack(D)
+
+
+def find_projection(P, D, size, log=None):
+    """The projection (class Projection) that fits the pixels P with sky directions D best, or None.
+    Start: for every kind, a grid over centre, focal length and k; the rotation that belongs to each of them has a closed form (Kabsch).
+    Then a least-squares fit in px of all its numbers from the best starts, with a loss that lets wrong tiles have little weight."""
+    from scipy.optimize import least_squares
+    from scipy.spatial.transform import Rotation
+    W, H = size
+    if len(P) < 40:
+        return None
+    d, i = cKDTree(P).query(P, k=min(7, len(P)))                                        # px per rad, and mirrored or not, from neighbours
+    ang = 2 * np.arcsin(np.clip(np.linalg.norm(D[i[:, 1:]] - D[:, None], axis=2) / 2, 0, 1))
+    ppr = float(np.median(d[:, 1:] / np.maximum(ang, 1e-9)))
+    a, b, c = D, D[i[:, 1]], D[i[:, 2]]
+    turn = np.sign(np.einsum("ni,ni->n", a, np.cross(b - a, c - a))) * np.sign((P[i[:, 1]] - P)[:, 0] * (P[i[:, 2]] - P)[:, 1] - (P[i[:, 1]] - P)[:, 1] * (P[i[:, 2]] - P)[:, 0])
+    m = 1 if turn.sum() >= 0 else -1
+    rng = np.random.default_rng(0)
+    few = rng.choice(len(P), min(80, len(P)), replace=False)
+    pf, df = P[few], D[few]
+    far = max(W, H)
+
+    def start(q):
+        """Score (median angle, rad) and rotation of the trial q."""
+        r = q.rays(pf)
+        ok = np.isfinite(r).all(1)
+        if ok.sum() < 0.9 * len(pf):
+            return 9.0, None
+        U, _, Vt = np.linalg.svd(r[ok].T @ df[ok])
+        K = U @ np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))]) @ Vt
+        return float(np.median(np.linalg.norm(r[ok] @ K - df[ok], axis=1))), K
+    trials = []
+    fs = ppr * 1.25 ** np.arange(-6, 3)
+    for k in (1.0, 0.75, 0.5, 0.25, 0.0, -0.5):
+        trials += [Projection("round", np.zeros(3), f, W / 2 + u * far, H / 2 + v * far, k=k, m=m) for f in fs
+                   for u in (-0.4, -0.2, 0, 0.2, 0.4) for v in (-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6)]
+    for t in (0.0, np.pi / 2):                                                          # upright, and lying on its side (transverse)
+        cs = [(W / 2, H / 2 + v * far) if not t else (W / 2 + v * far, H / 2) for v in np.linspace(-1, 1, 17)]
+        trials += [Projection(kd, np.zeros(3), f, *c0, k=k, t=t, m=m) for kd, k in (("cylinder", 0.0), ("cylinder", 1.0), ("mercator", 0.0)) for f in fs for c0 in cs]
+        trials += [Projection("panini", np.zeros(3), f, *((c0[0] + u * far, c0[1]) if not t else (c0[0], c0[1] + u * far)), k=1.0, t=t, m=m)
+                   for f in fs for c0 in cs[::2] for u in (-0.2, 0, 0.2)]
+    scored = {}
+    for q in trials:
+        e, K = start(q)
+        if K is not None:
+            scored.setdefault((q.kind, round(q.t, 2)), []).append((e, q, K))
+    best, table = None, []
+    for (kind, t0), v in scored.items():
+        v.sort(key=lambda x: x[0])
+        lo, hi = Projection.KINDS[kind]
+        free_k, free_t = hi > lo, kind != "round"
+
+        def make(x):
+            # cylinders: moving the picture along the azimuth is the same as turning the sky, so that centre stays where it is
+            return Projection(kind, x[:3], np.exp(x[3]) * ppr, x[4] * far, x[5] * far, k=np.clip(x[6], lo, hi) if free_k else q0.k, a=np.exp(x[7]), t=t0 + (x[8] if free_t else 0.0), m=m)
+
+        def rest(x, p=P, v=D):
+            g = make(x)
+            e = np.nan_to_num(g.sky_to_pix(v) - p, nan=far).clip(-far, far) / (0.1 * ppr * np.pi / 180)           # in tenths of a degree
+            hold = [1e-3 * (x[4] - q0.cx / far), 1e-3 * (x[5] - q0.cy / far)]                                        # (a number without effect stays)
+            return np.r_[e.ravel(), hold]
+        for e, q0, K in v[:3]:
+            x0 = np.r_[Rotation.from_matrix(K).as_rotvec(), np.log(q0.f / ppr), q0.cx / far, q0.cy / far, np.clip(q0.k, lo + 1e-3, hi - 1e-3) if free_k else 0, 0, 0]
+            try:
+                x = least_squares(lambda x: rest(x, pf, df), x0, loss="soft_l1", x_scale=np.r_[1, 1, 1, 1, 1, 1, 1, 1, 1] * 0.05, max_nfev=60).x
+                x = least_squares(rest, x, loss="soft_l1", x_scale=np.full(9, 0.05), max_nfev=40).x
+            except (ValueError, np.linalg.LinAlgError):
+                continue
+            g = make(x)
+            r = np.linalg.norm(np.nan_to_num(g.sky_to_pix(D) - P, nan=far), axis=1)
+            table.append((float(np.median(r)), float(np.percentile(r, 80)), g))
+    if not table:
+        return None
+    table.sort(key=lambda q: q[0] + q[1])
+    med, p80, best = table[0]
+    best.info = dict(med_px=med, p80_px=p80, px_per_deg=ppr * np.pi / 180, samples=len(P))
+    if log:
+        seen = {}
+        for a_, b_, g in table:
+            seen.setdefault((g.kind, round(g.t)), f"{g.kind}{' on its side' if round(g.t) else ''} {a_:.1f}")
+        log(f"projection of the whole picture: {best.name()} (k = {best.k:.3f}), {med:.1f} px from the solved tiles (median), 80 % within {p80:.1f} px"
+            f"; the other kinds: {', '.join(list(seen.values())[1:])}")
+    if med > GUIDE_MED * best.info["px_per_deg"]:
+        if log:
+            log(f"  not used: more than {GUIDE_MED} deg off; meteors are placed by the tiles only")
+        return None
+    return best
+
+
+class GuidedFit:
+    """What the stars near one meteor add to the projection:  p = q + offset(q),  q = Projection.sky_to_pix(v).
+    Along the meteor there is a point every `step` px.  Each has its own local fit  a + A (q - point)  from the stars around it, and
+    offset(q) goes smoothly from one to the next (cubic B-spline weights in the position along the meteor).  So it follows the slow
+    stitching errors of a panorama, and it passes a seam, where the picture jumps, within about two steps.  Same functions as LocalFit."""
+
+    def __init__(self, o, ax, step, a, A, n, rms, med, projection):
+        self.o, self.ax, self.step = np.asarray(o, float), np.asarray(ax, float), float(step)        # points at o + j step ax[0] + (their own distance across)
+        self.a, self.A = np.asarray(a, float), np.asarray(A, float)                                 # a at the point (position along, 0)
+        self.n, self.rms, self.med, self.projection = int(n), float(rms), float(med), projection
+
+    def to_dict(self):
+        return dict(o=self.o.tolist(), ax=self.ax.tolist(), step=self.step, a=self.a.tolist(), A=self.A.tolist(), n=self.n, rms=self.rms, med=self.med,
+                    projection=self.projection.to_dict())
+
+    @classmethod
+    def from_dict(cls, d):
+        return cls(**dict(d, projection=Projection.from_dict(d["projection"])))
+
+    def offset(self, q):
+        q = np.atleast_2d(np.asarray(q, float))
+        J, out = len(self.a), np.zeros(q.shape)
+        x = np.clip(((q - self.o) @ self.ax[0]) / self.step, 0, J - 1)
+        i = np.minimum(np.floor(x).astype(int), max(J - 2, 0))
+        f = x - i
+        for d, w in ((-1, (1 - f) ** 3 / 6), (0, (3 * f ** 3 - 6 * f ** 2 + 4) / 6), (1, (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6), (2, f ** 3 / 6)):
+            j = np.clip(i + d, 0, J - 1)
+            r = q - self.o - (j * self.step)[:, None] * self.ax[0]
+            out += w[:, None] * (self.a[j] + np.einsum("nij,nj->ni", self.A[j], r))
+        return out
+
+    def fwd(self, q):
+        return np.atleast_2d(q) + self.offset(q)
+
+    def inv(self, p):
+        p = np.atleast_2d(np.asarray(p, float))
+        q = p - self.offset(p)
+        for _ in range(8):                                                      # the offset changes by a few px in 100: each round gives more than one digit
+            q = p - self.offset(q)
+        return q
+
+
+def saved_fit(d, bm):
+    """The map and the star fit of a saved state: (tile map, LocalFit) or (projection, GuidedFit)."""
+    if "projection" in d:
+        g = GuidedFit.from_dict(d)
+        return g.projection, g
+    return bm, LocalFit.from_dict(d)
+
+
+def one_side(bm, sky):
+    """For a meteor that crosses the left and right edge of a 360 deg picture: the longer part, as shares (a, b) of its length.  Else None."""
+    g = bm.projection()
+    p = g.sky_to_pix(sky) if g is not None else np.zeros((0, 2))
+    if len(p) < 4 or not np.isfinite(p).all():
+        return None
+    cut = np.nonzero(np.hypot(*np.diff(p, axis=0).T) > 0.5 * min(bm.W, bm.H))[0]
+    if len(cut) != 1:
+        return None
+    n = len(p) - 1
+    a, b = (0, cut[0]) if 2 * cut[0] >= n else (cut[0] + 1, n)
+    ok = np.nonzero((np.minimum(p, (bm.W, bm.H) - p) > 20).all(1)[a:b + 1])[0]     # it ends 20 px before the edge: the stars may still move it a little
+    return ((a + ok[0]) / n, (a + ok[-1]) / n) if len(ok) > 4 else None
+
+
+def weakest(place, path, sky, Pd, V, tol=1.0, r=200):
+    """The share of list stars found at the worst part of a placed meteor: at each point of `path`, of the list stars within r px, those with a
+    found star within 2 px.  place: function sky -> pixels of the placement.  About 0.9 everywhere for a right one; near 0 at one end when the
+    picture has a seam there and the fit holds on one side only."""
+    r = r * tol
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(path, axis=0).T))]
+    pts = np.stack([np.interp(np.linspace(0, s[-1], max(3, int(s[-1] / 60) + 1)), s, path[:, i]) for i in (0, 1)], -1)
+    way, arc = cKDTree(pts), np.arccos(np.clip(sky[0] @ sky[-1], -1, 1))
+    q = place(V[V @ sky[len(sky) // 2] > np.cos(min(arc / 2 + 4 * r * arc / max(s[-1], 1), 1.4))])
+    q = q[np.isfinite(q).all(1)]
+    q = q[way.query(q)[0] < r][:40 + 20 * len(pts)] if len(q) else q
+    near = Pd[(Pd > pts.min(0) - r - 9).all(1) & (Pd < pts.max(0) + r + 9).all(1)]
+    near = near[way.query(near)[0] < r + 9][:5 * len(q)] if len(near) else near
+    if len(q) < 8 or not len(near):
+        return 0.0
+    ok = cKDTree(near).query(q)[0] < 2 * tol
+    return float(min([ok[i].mean() for i in cKDTree(q).query_ball_point(pts, r) if len(i) >= 8], default=1.0))
+
+
+def guided_fit(bm, sky, Pd, V, radius=320, min_stars=25, max_rms=1.6, path_r=250, path_min=4, search=60):
+    """Place a meteor (directions sky, from end to end) with the projection of the whole picture and the stars beside it.
+    The stars' offset from the projection is found at one place of the meteor first (the most common offset within +-search px), then from
+    point to point along it: each point starts from its neighbour's fit, and looks for a jump only when that fit finds too few stars.
+    The proof is the one of local_fit: the share of list stars found, against chance, and stars near every part of the meteor.
+    Returns (GuidedFit or None, report, path on the base)."""
+    g = bm.projection()
+    if g is None:
+        return None, dict(why="no projection for the whole picture"), None
+    path = g.sky_to_pix(sky)
+    if not np.isfinite(path).all() or (path < -200).any() or (path[:, 0] > bm.W + 200).any() or (path[:, 1] > bm.H + 200).any():
+        return None, dict(why="outside the base picture"), None
+    ds = np.hypot(*np.diff(path, axis=0).T)
+    if ds.max() > 0.5 * min(bm.W, bm.H):
+        return None, dict(why="crosses the edge of the base picture"), None
+    s = np.r_[0, np.cumsum(ds)]
+    L, arc, k0 = s[-1], np.arccos(np.clip(sky[0] @ sky[-1], -1, 1)), g.info["px_per_deg"]
+    tol = float(np.clip(L / max(np.degrees(arc), 1e-3) / k0, 1.0, 3.0)) if arc > np.radians(0.3) else 1.0
+    tol = tol if tol > 1.2 else 1.0                                             # wider stars where the picture is magnified, as in solve()
+    R, search, reach = radius * tol, 2 * round(search * tol / 2), (radius + 60) * tol
+    fine = np.stack([np.interp(np.arange(0, L + 20, 20).clip(0, L), s, path[:, i]) for i in (0, 1)], -1)
+    way = cKDTree(fine)
+    sel = V @ sky[len(sky) // 2] > np.cos(min(arc / 2 + 2.5 * R / (k0 * 180 / np.pi) + 0.03, 1.4))
+    q = g.sky_to_pix(V[sel])
+    q = q[np.isfinite(q).all(1)]
+    q = q[(q > -30).all(1) & (q < (bm.W + 30, bm.H + 30)).all(1)]
+    q = q[way.query(q)[0] < reach] if len(q) else q
+    if len(q) < min_stars:
+        return None, dict(why=f"{len(q)} list stars near"), None
+    q = q[:int(NEAR_STARS * (np.pi * reach ** 2 + 2 * L * reach) / (np.pi * (600 * tol) ** 2) * 1.5) + 60]        # about as many per area as in local_fit
+    near = Pd[(Pd > fine.min(0) - reach - search).all(1) & (Pd < fine.max(0) + reach + search).all(1)]
+    near = near[way.query(near)[0] < reach + search] if len(near) else near
+    Pf, Pb = near[:max(60, 5 * len(q))], near[:max(30, int(2.5 * len(q)))]
+    if len(Pb) < min_stars:
+        return None, dict(why=f"{len(Pb)} stars found near"), None
+    tb, tf = cKDTree(Pb), cKDTree(Pf)
+    # points along the straight line between the ends, each moved across it onto the meteor for the choice of its stars
+    ax = (path[-1] - path[0]) / max(np.linalg.norm(path[-1] - path[0]), 1e-9)
+    ax = np.stack([ax, [-ax[1], ax[0]]])
+    along = (path - path[0]) @ ax[0]
+    if (np.diff(along) <= 0).any():
+        return None, dict(why="turns back in the picture (too near to the zenith)"), None
+    J = max(2, int(np.ceil(along[-1] / (120 * tol))) + 1)
+    step = along[-1] / (J - 1)
+    foot = path[0] + np.arange(J)[:, None] * step * ax[0]                       # on the line
+    spot = foot + np.interp(np.arange(J) * step, along, (path - path[0]) @ ax[1])[:, None] * ax[1]             # on the meteor
+    stars = [np.nonzero(np.hypot(*(q - c).T) < R)[0] for c in spot]
+    shift4 = np.array(((17, -11), (-23, 9), (8, 25), (-14, -19))) * tol
+
+    def hits(k, off, r=4.0):
+        """Share of the stars k with a found star at their place + off, near stars counting more."""
+        w = weight[k]
+        return float((w * (tb.query(q[k] + off)[0] < r * tol)).sum() / w.sum())
+
+    def local(k, c, off):
+        """Local fit at the point c from the stars k, matched at q + off: (a, A) about c, number of pairs, or None."""
+        for r, t, P in ((4.0, tb, Pb), (3.0, tf, Pf), (2.0, tf, Pf)):
+            d, j = t.query(q[k] + off, distance_upper_bound=r * tol)
+            m = np.nonzero(np.isfinite(d))[0]
+            m = m[np.unique(j[m], return_index=True)[1]]                        # a found star belongs to one list star
+            if len(m) < 8:
+                return None
+            X, y, w = np.c_[np.ones(len(m)), (q[k[m]] - c) / R], P[j[m]] - q[k[m]], weight[k[m]].copy()
+            for _ in range(4):                                                  # least squares, pairs far from the others left out; 1e-3: nearly no pull to A = 0
+                M = (X * w[:, None]).T @ X + np.diag([0, 1e-2, 1e-2]) * w.sum()
+                C = np.linalg.solve(M, (X * w[:, None]).T @ y)
+                e = np.hypot(*(X @ C - y).T)
+                w = weight[k[m]] * (e < 3 * max(np.median(e), 0.3))
+            off = np.c_[np.ones(len(k)), (q[k] - c) / R] @ C
+        return C[0], C[1:].T / R, len(m)
+    fits, best = [None] * J, None
+    for i in range(J):                                                          # the place where the offset is clearest
+        k = stars[i]
+        if len(k) < 8:
+            continue
+        weight = np.exp(-0.5 * ((q - spot[i]) ** 2).sum(1) / (0.55 * R) ** 2)
+        sh, _ = _mode_shift(q[k], Pb, search, tb)
+        gain = (hits(k, sh) - np.mean([hits(k, sh + o) for o in shift4])) * np.sqrt(len(k))
+        if best is None or gain > best[0]:
+            best = gain, i, sh
+    if best is None:
+        return None, dict(why=f"fewer than 8 list stars within {R:.0f} px of the meteor"), None
+    jumps, i0 = [], best[1]
+    for i, src in [(i0, None)] + [(i, i - 1) for i in range(i0 + 1, J)] + [(i, i + 1) for i in range(i0 - 1, -1, -1)]:
+        k = stars[i]
+        weight = np.exp(-0.5 * ((q - spot[i]) ** 2).sum(1) / (0.55 * R) ** 2)
+        if src is None:
+            f = local(k, spot[i], np.broadcast_to(best[2], (len(k), 2))) if len(k) >= 8 else None
+            if f is None:
+                return None, dict(why="too few stars matched near the meteor", shift=np.asarray(best[2]).tolist()), None
+        else:
+            a, A, _ = fits[src]
+            off = a + (q[k] - spot[src]) @ A.T
+            f, have = (local(k, spot[i], off), hits(k, off)) if len(k) >= 8 else (None, 0.0)
+            if len(k) >= 12 and have < 0.45:                                    # a seam?  the most common offset near the expected one
+                P2 = Pb - off.mean(0)
+                sh, _ = _mode_shift(q[k] + off - off.mean(0), P2, 2 * round(14 * tol), None)
+                new = hits(k, off + sh)
+                if new > max(1.4 * have, 0.4) and new > 3 * np.mean([hits(k, off + sh + o) for o in shift4]) + 0.1:
+                    f2 = local(k, spot[i], off + sh)
+                    if f2 is not None:
+                        f = f2
+                        jumps.append(round(float(np.hypot(*(f2[0] - a - A @ (spot[i] - spot[src])))), 1))
+            if f is None:                                                       # no stars here (ground, cloud): the neighbour's fit goes on; the proof decides
+                f = a + A @ (spot[i] - spot[src]), A, 0
+        fits[i] = f
+    a = np.array([f[0] + f[1] @ (c - p) for f, c, p in zip(fits, foot, spot)])
+    gf = GuidedFit(path[0], ax, step, a, [f[1] for f in fits], 0, 0, 0, g)
+    cur = gf.fwd(q)
+    d, j = tf.query(cur, distance_upper_bound=2.0 * tol)
+    k = np.nonzero(np.isfinite(d))[0]
+    k = k[np.unique(j[k], return_index=True)[1]]
+    if len(k) < min_stars:
+        return None, dict(why=f"{len(k)} stars matched near the meteor", shift=np.asarray(best[2]).tolist()), None
+    gf.n, gf.rms, gf.med = len(k), float(np.sqrt((d[k] ** 2).mean())), float(np.median(d[k]))
+    pp = gf.fwd(path)
+    rep = dict(n=gf.n, rms=gf.rms, med=gf.med, shift=gf.offset(spot[i0][None])[0].tolist(), list_stars=len(q), tol=tol, by="projection", points=J, jumps_px=jumps)
+    see = cur[(cur > 8).all(1) & (cur < np.array([bm.W, bm.H]) - 8).all(1) & (cKDTree(gf.fwd(fine)).query(cur)[0] < 350 * tol)]
+    found = lambda v: float((tf.query(see + np.asarray(v))[0] < 2 * tol).mean()) if len(see) else 0.0
+    share, chance = found((0, 0)), float(np.mean([found(v) for v in shift4]))
+    cnt = [int((np.hypot(*(cur[k] - p).T) < path_r * tol).sum()) for p in pp]
+    rep.update(share=share, chance=chance, share_of=len(see), stars_near_path_min=int(min(cnt)))
+    if len(see) < 8 or share < max(MIN_SHARE, 3 * chance + 0.1):
+        rep["why"] = f"only {100 * share:.0f} % of the {len(see)} list stars near the meteor found (chance {100 * chance:.0f} %)"
+    elif gf.rms > max_rms * tol:
+        rep["why"] = f"local fit rms {gf.rms:.2f} px"
+    elif min(cnt) < path_min:
+        rep["why"] = f"only {min(cnt)} matched stars within {path_r * tol:.0f} px of a point of the meteor"
+    elif (pp < 0).any() or (pp[:, 0] > bm.W - 1).any() or (pp[:, 1] > bm.H - 1).any():
+        rep["why"] = "meteor not fully inside the base picture"
+    return (None if "why" in rep else gf), rep, pp

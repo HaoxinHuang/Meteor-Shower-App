@@ -136,10 +136,16 @@ def near_trail(path, x0, y0, h, w, r=9.0):
     return iy, ix, tau[k, 0], tau[k, 1]
 
 
-def denoise(sig, x0, y0, path, noise):
+TAIL_ALONG = 12.0           # camera px: smoothing along a faint tail (GLOW["along"] = 3 elsewhere)
+
+
+def denoise(sig, x0, y0, path, noise, bright=None):
     """Steps 1-2 of the approved glow (smoothing along the trail, noise gate): the denoised trail L2 and its corner.
     The same sums in the same order as overlay_soft.soften_arrays, so the result is the same to the last bit; that function
-    also makes a glow and some statistics that are not used here, and it looks for the nearest trail piece of every pixel of the box."""
+    also makes a glow and some statistics that are not used here, and it looks for the nearest trail piece of every pixel of the box.
+    bright = (u0, u1): beyond these shares of the length the meteor is a faint tail (compose_job.faint_tails), about as weak as the noise gate.
+    There the smoothing grows from `along` to TAIL_ALONG with the distance from the bright part, and the gate falls with the noise, as
+    1 / sqrt(length of the smoothing).  Nothing else changes."""
     from scipy import ndimage as ndi
     m = int(np.ceil(3 * GLOW["along"])) + 3 + 5             # the smoothing carries light this far past the cut's edge
     L = np.pad(sig, ((m, m), (m, m), (0, 0)))
@@ -156,9 +162,22 @@ def denoise(sig, x0, y0, path, noise):
         for xy, gk in zip(at, g):
             acc += gk * ndi.map_coordinates(L[..., c], xy, order=1, mode="constant")
         L1[iy, ix, c] = acc
+    q = (GLOW["gate"] * (noise * GLOW["noise_ratio"])) ** 2
+    if bright is not None:
+        from overlay_soft import trail_coords
+        u = trail_coords(np.asarray(path, float), ix + x0, iy + y0)[0]
+        s = np.clip(sa + np.maximum(bright[0] - u, u - bright[1]) * path_length(path) / 3, sa, TAIL_ALONG)      # its reach, 3 s, ends in the bright part's first px
+        i = np.nonzero(s > sa)[0]
+        acc, w = np.zeros((len(i), 3), np.float32), np.zeros(len(i))
+        for k in range(-int(3 * TAIL_ALONG), int(3 * TAIL_ALONG) + 1):
+            gk = np.exp(-0.5 * (k / s[i]) ** 2) * (abs(k) <= 3 * s[i])
+            for c in range(3):
+                acc[:, c] += np.float32(gk) * ndi.map_coordinates(L[..., c], [iy[i] + k * ty[i], ix[i] + k * tx[i]], order=1, mode="constant")
+            w += gk
+        L1[iy[i], ix[i]] = acc / np.float32(w)[:, None]
+        q = np.full(L1.shape[:2], q)
+        q[iy[i], ix[i]] *= sa / s[i]
     Y1 = L1 @ G.LUM
-    sig_gate = noise * GLOW["noise_ratio"]
-    q = (GLOW["gate"] * sig_gate) ** 2
     return np.clip(L1 * (Y1 ** 2 / (Y1 ** 2 + q + 1e-30))[..., None], 0, None).astype(np.float32), x0, y0
 
 
@@ -239,26 +258,90 @@ def trail_state(r, fr, cut, bm, Pd, V, size):
     import basemap as B
     W, H = size
     z = np.load(cut)
-    qm = bm.sky_to_pix(np.asarray(z["sky"], float), trusted_only=False)
-    if not np.isfinite(qm).all():
-        return dict(placed=False, why="not on the solved part of the base")
-    centre = qm.mean(0)
-    near = detected_near(Pd, centre, 640 * max(t.tol for t in bm.tiles.values()))       # a square that holds local_fit's circle, 630 px x tol
-    lf, lrep = B.local_fit(bm, centre, near, V, path=qm)
-    if lf is None:
-        return dict(placed=False, why="local star fit: " + lrep.get("why", "failed"), local_fit=lrep)
-    pb = lf.fwd(qm)
-    if (pb < 0).any() or (pb[:, 0] > W - 1).any() or (pb[:, 1] > H - 1).any():
-        return dict(placed=False, why="meteor not fully inside the base picture", local_fit=lrep)
+
+    def fitted(sky):
+        """(None, its place on the base, the star fit, its report) or (why not, ...)."""
+        qm = bm.sky_to_pix(sky, trusted_only=False)
+        if not np.isfinite(qm).all():
+            return "not on the solved part of the base", None, None, None
+        centre = qm.mean(0)
+        near = detected_near(Pd, centre, 640 * max(t.tol for t in bm.tiles.values()))       # a square that holds local_fit's circle, 630 px x tol
+        lf, lrep = B.local_fit(bm, centre, near, V, path=qm)
+        if lf is None:
+            return "local star fit: " + lrep.get("why", "failed"), None, None, lrep
+        pb = lf.fwd(qm)
+        if (pb < 0).any() or (pb[:, 0] > W - 1).any() or (pb[:, 1] > H - 1).any():
+            return "meteor not fully inside the base picture", None, None, lrep
+        return None, pb, lf, lrep
+
+    def guided(sky):
+        """The same with the projection of the whole picture (basemap.guided_fit), for a meteor that the tile map cannot place."""
+        lf, lrep, pb = B.guided_fit(bm, sky, Pd, V)
+        return (None, pb, lf, lrep) if lf is not None else (lrep["why"], None, None, lrep)
+
+    def some(v, a, b):
+        """The points of v between the shares a and b of its length, as many as v has."""
+        q = np.linspace(a, b, len(v)) * (len(v) - 1)
+        return np.stack([np.interp(q, np.arange(len(v)), v[:, i]) for i in range(v.shape[1])], -1)
+
+    def share(sky, a, b):
+        v = some(sky, a, b)
+        return v / np.linalg.norm(v, axis=1)[:, None]
+    sky, path, part = np.asarray(z["sky"], float), np.asarray(z["path"], float), (0.0, 1.0)
+    why, pb, lf, lrep = fitted(sky)
+    if not why and bm.projection() is not None:                              # placed: is the other way nearer to the stars?  (at a seam of the panorama)
+        second = guided(sky)
+        if second[0] is None:                                                # both are proven: the one whose weakest part is better, the tiles if equal
+            other = B.weakest(lambda v: second[2].fwd(second[2].projection.sky_to_pix(v)), second[1], sky, Pd, V, second[3]["tol"])
+            if other > B.weakest(lambda v: lf.fwd(bm.sky_to_pix(v, trusted_only=False)), pb, sky, Pd, V, lrep["tol"]):
+                why, pb, lf, lrep = second
+    elif why:
+        second = guided(sky)
+        if second[0] is None:
+            why, pb, lf, lrep = second
+        else:                                                                # over the left and right edge of a 360 deg picture: its longer part
+            ab = B.one_side(bm, sky)
+            if ab and (new := guided(share(sky, *ab)))[0] is None:
+                (why, pb, lf, lrep), path_all, part = new, path, ab
+                path = some(path, *ab)
+    if why and "core" in z.files:
+        # A meteor that was followed beyond the piece the search found: its far end may lie over the ground or outside the picture, where no
+        # stars prove the place.  If the piece itself has its place, the longest part around it that has one is taken, as in a real photo, where
+        # the meteor goes behind the mountain or out of the picture.
+        c0, c1 = z["core"]
+        b0, b1 = z["bright"] if "bright" in z.files else (0.0, 1.0)         # without its faint tails; every length tried before is tried again
+        for way in (fitted, guided):
+            if why is None or way(share(sky, c0, c1))[0] is not None:
+                continue
+            steps = np.linspace(0, 1, 6)
+            starts, ends = [b0 + (c0 - b0) * f for f in steps], [b1 - (b1 - c1) * f for f in steps]
+            if (b0, b1) != (0.0, 1.0):
+                starts, ends = [0.0, b0 / 2] + starts, [1.0, (1 + b1) / 2] + ends
+            for a, b in sorted({(a, b) for a in starts for b in ends}, key=lambda q: q[0] - q[1]):
+                new = way(share(sky, a, b))
+                if new[0] is None:
+                    (why, pb, lf, lrep), path_all, part = new, path, (float(a), float(b))
+                    path = some(path, a, b)
+                    break
+    if why:
+        return dict(placed=False, why=why, **(dict(local_fit=lrep) if lrep else {}))
     k = float(fr["phot_k"])
     sig = np.asarray(z["signal"], np.float32) / k                           # reference units
     x0, y0 = int(z["x0"]), int(z["y0"])
-    path = np.asarray(z["path"], float)
+    if part != (0.0, 1.0):                                                  # end the light there, over 20 px as at the ends of every meteor
+        u, n = along(thin_path(path_all), x0, y0, sig.shape[1], sig.shape[0]), path_length(path_all)
+        sig = sig * np.float32(np.clip((u - part[0]) * n / 20 + 0.5, 0, 1) * np.clip((part[1] - u) * n / 20 + 0.5, 0, 1))[..., None]
     len_s, len_b = path_length(path), path_length(pb)
     light = float(np.clip(sig, 0, None).sum())
+    bright, main, own = None, 1.0, light                                    # main: share of the length without the faint tails, own: its light
+    if "bright" in z.files:                                                 # the width of the glow follows the bright part, as if there were no tails
+        bright = np.clip((z["bright"] - part[0]) / (part[1] - part[0]), 0, 1)
+        main = max(float(bright[1] - bright[0]), 1e-3)
+        u = along(thin_path(path), x0, y0, sig.shape[1], sig.shape[0])
+        own = float(np.clip(sig[(u >= bright[0]) & (u <= bright[1])], 0, None).sum())
     sig = trail_colour(sig, (x0, y0), path)
-    lam = float(np.clip(sig, 0, None).sum()) / max(len_s, 1.0)              # light per camera px of the coloured trail
-    L2, x0, y0 = denoise(sig, x0, y0, path, float(z["noise"]) / k)
+    lam = float(np.clip(sig, 0, None).sum()) * (own / max(light, 1e-30)) / max(len_s * main, 1.0)         # light per camera px of the coloured trail
+    L2, x0, y0 = denoise(sig, x0, y0, path, float(z["noise"]) / k, bright)
     on = np.argwhere(L2.max(-1) > 0)                                        # keep the box that holds light
     if len(on):
         (a0, a1), (b0, b1) = on.min(0), on.max(0) + 1
@@ -267,8 +350,8 @@ def trail_state(r, fr, cut, bm, Pd, V, size):
         b0, b1 = a0 + 1, a1 + 1
     return dict(placed=True, local_fit=lrep, L2=L2[a0:b0, a1:b1], x0=int(x0 + a1), y0=int(y0 + a0), path=path,
                 lf=lf.to_dict(), rho=len_b / max(len_s, 1e-6),              # base px per camera px along the trail
-                lam=lam, lam_src=light / max(len_s, 1.0), lam_deg=light / max(r["arc_deg"], 1e-3),
-                base_path=pb[::7].round(1).tolist(), base_length_px=len_b)
+                lam=lam, lam_src=own / max(len_s * main, 1.0), lam_deg=own / max(r["arc_deg"] * (part[1] - part[0]) * main, 1e-3),
+                base_path=pb[::7].round(1).tolist(), base_length_px=len_b, part=part)
 
 
 # --------------------------------------------------------------------------------------------- the glow
@@ -415,7 +498,7 @@ def glow_block(st, lens, K, bm, size, core_size, halo_size, lam_med):
     wt = wt.astype(np.float32)[..., None]
     parts = [L2] + [saturate(wt * np.float32(k) * x, g["saturation"]).astype(np.float32) for k, x in ((g_c, C), (g_h, Hh))]
     # box in the base: the block's border mapped into the base
-    lf = B.LocalFit.from_dict(st["lf"])
+    bm, lf = B.saved_fit(st["lf"], bm)
     e = np.linspace(0, 1, 40)
     edge = np.vstack([np.c_[e * w, 0 * e], np.c_[e * w, 0 * e + h], np.c_[0 * e, e * h], np.c_[0 * e + w, e * h]]) + c0
     de = lens.unproject(edge)
@@ -438,7 +521,7 @@ def glow_block(st, lens, K, bm, size, core_size, halo_size, lam_med):
     light = [float(x.sum()) for x in blks]
     return (int(x0), int(y0), blks), dict(
         placed=True, peak_trail=trail_peak(blks[0] @ G.LUM),                # the trail alone: the same at every glow size
-        base_path=st["base_path"], base_length_px=st["base_length_px"], box=[int(x0), int(y0), int(x1), int(y1)],
+        base_path=st["base_path"], base_length_px=st["base_length_px"], part=st.get("part"), box=[int(x0), int(y0), int(x1), int(y1)],
         light_source=float(sum(float(x.sum()) for x in parts)), light_base=float(sum(light)), light_parts_base=light,
         peak=float(np.percentile(Y[Y > 0], 99)) if (Y > 0).any() else 0.0,
         glow=dict(core_sigma_base_px=g["core_sigma"] * core_size, halo_a_base_px=g["halo_a"] * halo_size,

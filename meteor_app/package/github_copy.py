@@ -82,7 +82,7 @@ def main():
     user = os.environ.get("USERNAME", "")
     words = re.compile("|".join([rf"Users[\\/]+{re.escape(user)}\b", r"OneDrive[\\/]", r"[\w.]+@[\w-]+\.\w+", *map(re.escape, own)]), re.I)
     bad = [(p.relative_to(repo).as_posix(), m.group()) for p in sorted(repo.rglob("*"))
-           if p.is_file() and ".git" not in p.relative_to(repo).parts and p.suffix not in (".npz", ".png", ".jpg")
+           if p.is_file() and ".git" not in p.relative_to(repo).parts and p.suffix not in (".npz", ".png", ".jpg", ".mp4")
            for m in words.finditer(p.read_bytes().decode("utf-8", "replace"))]
     n = [p for d in FOLDERS for p in (repo / d).rglob("*") if p.is_file()]
     print(f"{len(n)} files, {sum(p.stat().st_size for p in n) / 1e6:.1f} MB, version {build.VERSION}")

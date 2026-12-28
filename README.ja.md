@@ -25,6 +25,15 @@
 
 有料のデジタル署名がないため、初回だけ警告が出ます。どの ZIP にも日本語の説明書 `はじめにお読みください.txt` が入っています。
 
+### バージョン 1.3.2 の新機能
+
+- **長い流星を本当の端まで。** 流星の光を続くところまでたどり、暗い尾も残します。
+- **合成パノラマ。** つなぎ目のそばの流星も、周囲の星で位置を確かめられれば配置します。
+- **目視確認：** マウスホイールで拡大・縮小でき（写真全体まで）、画像をドラッグして動かせます。
+- **2 台のカメラに写った同じ流星は、** 1 回だけ表示します。
+
+以前のバージョンの結果もそのまま使えます。本来の長さにするには、手順 5 でもう一度測定と分類を行い、レイヤーを作り直してください。必要なときはアプリが知らせます。
+
 ## 動画
 
 [![デモ動画、30 秒](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
@@ -36,7 +45,7 @@
 | **自分で操作する**、4 分 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
 | **AI アシスタントに操作してもらう**、3 分 | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
 
-各ファイルは 40〜69 MB です。1 本目のウィンドウはバージョン 1.0 のもので、今の見た目とは少し違います。1.3 で加わった設定は動画には出てきません。2 本目の最後に少し出てくる Sky Solver は別のプログラムで、このページにはありません。
+各ファイルは 40〜69 MB です。1 本目のウィンドウはバージョン 1.0 のもので、今の見た目とは少し違います。1.3 以降の新機能は動画には出てきません。2 本目の最後に少し出てくる Sky Solver は別のプログラムで、このページにはありません。
 
 ## できること
 
@@ -70,7 +79,7 @@ RAW データから流星を切り出し、流星群ごとに分類する（35 �
 
 [![流星の見た目をそろえる：左は明るさと色が撮影したまま、右はそろえた後](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_ja.jpg)
 
-*バージョン 1.3 の新機能：すべてのカメラを同じホワイトバランスにできます。色温度と色かぶり補正は、全カメラまたは 1 台ずつ調整できます。暗い流星と明るい流星の明るさを、スライダー 1 つで近づけられます。*
+*バージョン 1.3 から：すべてのカメラを同じホワイトバランスにできます。色温度と色かぶり補正は、全カメラまたは 1 台ずつ調整できます。暗い流星と明るい流星の明るさを、スライダー 1 つで近づけられます。*
 
 ![目視確認：人工衛星は 3 枚すべてに、流星は 1 枚だけに写る](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_review_ja.jpg)
 
@@ -90,8 +99,10 @@ RAW データから流星を切り出し、流星群ごとに分類する（35 �
 
 - 検索では、各 RAW ファイルに入っているプレビュー画像を読み込みます。大きなプレビューのないカメラでは、暗い流星が見つかりにくくなります。
 - 人工衛星の暗い閃光は、暗い流星と区別できないことがあります。そのため目視確認が必要です。
+- 合成パノラマは、つなぎ目で数ピクセルずれています。つなぎ目をまたぐ流星は、両側に同時に合わせることができません（テストでは最大 6.5 ピクセルのずれ）。
+- 暗い尾は統計的な方法で見つけるため、同じ線上の星やノイズが尾として残ることがまれにあります。
 - 同じホワイトバランスにするには RAW ファイルが必要です。JPEG の写真は元の色のままですが、色温度と色かぶり補正のスライダーは使えます。DNG ファイルは試していません。
-- 試していないもの：赤道儀での追尾撮影、望遠レンズ、月明かりのある空、Mac での数千枚の処理。Mac 版は MacBook Air（M1、8 GB）1 台で確認しました（最後に確認したのは 1.2.3）。1.3 の Mac 用ファイルは、まだ Windows 上でしか確認していません。
+- 試していないもの：赤道儀での追尾撮影、望遠レンズ、月明かりのある空、Mac での数千枚の処理。Mac 版は MacBook Air（M1、8 GB）1 台で確認しました（最後に確認したのは 1.2.3）。1.3.2 の Mac 用ファイルは、まだ Windows 上でしか確認していません。
 - 中国語と日本語の文章は、母語話者の確認を受けていません。訂正を歓迎します。
 
 ## 問題の報告と提案

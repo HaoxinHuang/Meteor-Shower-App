@@ -5,11 +5,15 @@ strip:    frame before | frame | frame after, cut around one streak at the finde
           for short trails).  Two yellow ticks mark the ends of the streak beyond its ends in the middle
           tile; grey ticks mark the same place in the frames before and after.
 overview: the whole frame, with a box around the cut-out.
+zoomed:   the strip with a cut-out 2, 4, 8 ... times as wide (up to the whole frame) or as narrow, or around another place,
+          for the zoom and the dragging of the review page.  Never written to a file; the strips themselves stay as they are.
 
 Files are only read.  Pictures are written with a temporary name first, so a picture that is being
 written by one process is never read half-done by another.
 """
 import hashlib
+import io
+import math
 import os
 from collections import defaultdict
 from pathlib import Path
@@ -23,6 +27,8 @@ from mf import frames as fr
 
 TILE = 400
 OVERVIEW_W = 1600
+ZOOM_TILE = 800                 # px; twice as fine as a strip: a thin trail must stay visible in a wide cut-out
+ZOOM_LEAST = 25                 # working px; half width of the narrowest cut-out
 
 
 def name(key, kind="strip"):
@@ -127,6 +133,73 @@ def render_strip(c, frames, out_path):
         strip.paste(im, (k * (TILE + 4), 0))
     _save(strip, out_path)
     return str(out_path)
+
+
+def zoom_steps(c):
+    """(steps in, steps out) of the zoom for a candidate; each step halves or doubles the cut-out.  The last step out shows the whole frame."""
+    half = geometry(c)[3]
+    whole = max(int(c["work_h"]), int(c["work_w"])) / 2
+    return max(0, math.floor(math.log2(half / ZOOM_LEAST))), max(0, math.ceil(math.log2(whole / half)))
+
+
+def _place(geo, shape, step, at=None):
+    """The cut-out at a zoom step: first column, first row and half width, working px.  Its middle is the streak (geo: geometry(c)) or the
+    working px `at`.  It stays inside the photo; one that is wider than the photo has the photo in its middle."""
+    half0, (cx, cy) = geo[3:]
+    H, W = shape
+    half = min(int(round(half0 * 2.0 ** step)), max((max(H, W) + 1) // 2, half0))
+    if at is None:
+        x0, y0 = cx - half, cy - half
+    else:
+        x0, y0 = round(at[0] - half), round(at[1] - half)
+    return tuple(int(min(max(q, 0), m - 2 * half)) if 2 * half <= m else -((2 * half - m) // 2) for q, m in ((x0, W), (y0, H))) + (half,)
+
+
+def zoom_cuts(c):
+    """The cut-out around the streak, (first column, first row, half width), at every zoom step from the narrowest to the widest.  The review
+    page works out from it which place is under the mouse."""
+    geo, (n_in, n_out) = geometry(c), zoom_steps(c)
+    return [_place(geo, (int(c["work_h"]), int(c["work_w"])), step) for step in range(-n_in, n_out + 1)]
+
+
+def zoom_frames(c):
+    """The three pictures of a candidate, for render_zoomed."""
+    s, shape = int(c["scale"]), (int(c["work_h"]), int(c["work_w"]))
+    return [_load_or_none(p, s, shape) for p in (c.get("prev_path"), c["path"], c.get("next_path"))]
+
+
+def render_zoomed(c, frames, step, at=None):
+    """The strip as JPEG bytes with a cut-out 2^step times as wide (step < 0: narrower), around the streak or around the photo px `at`
+    (x, y).  Same stretch, same ticks as render_strip.  A cut-out wider than the frame gets a dark margin, so that a pixel stays square."""
+    p0, p1, L = (geo := geometry(c))[:3]
+    n_in, n_out = zoom_steps(c)
+    step = min(max(int(step), -n_in), n_out)
+    s = int(c["scale"])
+    x0, y0, half = _place(geo, (int(c["work_h"]), int(c["work_w"])), step, at and [(q - (s - 1) / 2) / s for q in at])
+    u = (p1 - p0) / max(L, 1e-9)
+    T, k0 = ZOOM_TILE, ZOOM_TILE / TILE
+    gap = int(round(4 * k0))
+    strip = Image.new("RGB", (3 * T + 2 * gap, T), (18, 18, 18))
+    for k, raw in enumerate(frames):
+        if raw is None:
+            continue
+        H, W = raw.shape[:2]
+        a0, b0, a1, b1 = max(x0, 0), max(y0, 0), min(x0 + 2 * half, W), min(y0 + 2 * half, H)
+        cut = stretched(raw[b0:b1, a0:a1, :3])
+        if cut.size != (2 * half, 2 * half):
+            im = Image.new("RGB", (2 * half, 2 * half), (18, 18, 18))
+            im.paste(cut, (a0 - x0, b0 - y0))
+            cut = im
+        im = cut.resize((T, T), Image.LANCZOS)
+        f = T / (2 * half)
+        d = ImageDraw.Draw(im)
+        for e, sgn in ((p0, -1), (p1, 1)):
+            q = (e - [x0, y0] + sgn * u * 6) * f
+            d.line([tuple(q + sgn * u * 4 * k0), tuple(q + sgn * u * 22 * k0)], fill=(255, 200, 0) if k == 1 else (120, 120, 120), width=int(2 * k0))
+        strip.paste(im, (k * (T + gap), 0))
+    out = io.BytesIO()
+    strip.save(out, "JPEG", quality=88)
+    return out.getvalue()
 
 
 def render_overview(c, out_path):

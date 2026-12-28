@@ -534,6 +534,7 @@ def photometric_factor(lens, K, V, L, st, shape, t_exp):
     return float(np.median(r[use])), int(use.sum())
 
 
+ENDS_RULE = 2       # 1: a meteor is followed to the ends of its light (version 1.3.1); 2: and its faint tails are kept (1.3.2); frames measured before are measured again
 FRAME_RULE = 2      # 2: frames are tested by the share of bright stars found (2026-12-21); a frame refused by older rules is tried again
 
 
@@ -602,12 +603,32 @@ def _measure_frame(job):
                 sa_, _ = track.coordinates(lens.unproject(np.array([a, b])))
                 fl = float(abs(sa_[1] - sa_[0]))
                 # the streak may reach up to 40 units beyond the finder's ends (faint ends on the reduced preview)
-                ex = extract_streak(lin, lens, track, (max(-10.0, float(sa_.min()) - 40), min(track.s_end + 10, float(sa_.max()) + 40)))
+                lim = max(-10.0, float(sa_.min()) - 40), min(track.s_end + 10, float(sa_.max()) + 40)
+                ex = extract_streak(lin, lens, track, lim)
                 info = ex["info"]
                 if info["end_s"] - info["start_s"] < 0.5 * fl:          # faint: the ends found by the finder
                     ex = extract_streak(lin, lens, track, None, force=(float(sa_.min()), float(sa_.max())))
                     info = ex["info"]
                     info["ends_from_finder"] = True
+                else:                                                   # light up to the limit: the finder found only a piece of the trail
+                    far = follow(lin, lens, track, info["start_s"], info["end_s"], (info["start_s"] < lim[0] + 2, info["end_s"] > lim[1] - 2))
+                    if far:
+                        track, more, dev = far
+                        ex = extract_streak(lin, lens, track, None, force=(0.0, track.s_end))
+                        info = ex["info"]
+                        info["followed_px"], info["followed_rms_px"] = more, dev
+                    tails = faint_tails(lin, lens, track, info["start_s"], info["end_s"])
+                    if max(tails) > 0:
+                        bright, d = info, track.direction(np.array([info["start_s"] - tails[0], info["end_s"] + tails[1]]))
+                        e = track.direction(np.array([info["start_s"], info["end_s"]]))
+                        track = met.Track.through(d[0], d[1])
+                        ex = extract_streak(lin, lens, track, None, force=(0.0, track.s_end))
+                        info = ex["info"]
+                        info.update(tails_px=tails, snr_mean=bright["snr_mean"],             # S/N of the bright part: the tails do not make a meteor a faint one
+                                    followed_px=[round(m + a, 1) for m, a in zip(bright.get("followed_px", (0, 0)), tails)],
+                                    bright=dict(light_rgb=bright["total_linear_light_rgb"], arc_deg=float(np.degrees(np.arccos(np.clip(e[0] @ e[-1], -1, 1))))))
+                        if "followed_rms_px" in bright:
+                            info["followed_rms_px"] = bright["followed_rms_px"]
                 sv = np.linspace(info["start_s"], info["end_s"], 50)
                 path_px = lens.project(track.direction(sv))
                 sky = track.direction(sv) @ K                            # J2000 rows
@@ -615,9 +636,13 @@ def _measure_frame(job):
                 Hs, Ws = shape
                 e2 = path_px[[0, -1]]
                 cut = Path(cut_dir) / f"cut_{verdicts_hash(m['keys'])}.npz"
+                more = info.get("followed_px")                           # core: the part known before following, as shares of the length
+                part = dict(core=np.array([more[0], track.s_end - more[1]]) / track.s_end) if more else {}
+                if info.get("tails_px"):                                 # bright: the part between the faint tails, as shares of the length
+                    part["bright"] = np.array([info["tails_px"][0], track.s_end - info["tails_px"][1]]) / track.s_end
                 np.savez_compressed(cut, signal=ex["signal"].astype(np.float32), x0=ex["x0"], y0=ex["y0"],
                                     window=ex["window"].astype(np.float16), path=path_px, sky=sky,
-                                    noise=info["noise_linear"])
+                                    noise=info["noise_linear"], **part)
                 cut_thumb(lin, ex, Path(cut_dir) / f"thumb_{verdicts_hash(m['keys'])}.jpg")
                 m.update(ok=True, great_circle=gc, extraction=info, path_raw=path_px[::7].round(1).tolist(),
                          sky=sky.tolist(), arc_deg=float(np.degrees(np.arccos(np.clip(sky[0] @ sky[-1], -1, 1)))),
@@ -629,6 +654,7 @@ def _measure_frame(job):
             except Exception as err:
                 m.update(ok=False, why=repr(err))
             out["meteors"].append(m)
+        out.update(meteors=one_trail_once(out["meteors"], lens, cut_dir), ends=ENDS_RULE)
     except Exception as err:
         out.update(ok=False, why=repr(err), trace=traceback.format_exc()[-800:])
     return out
@@ -697,6 +723,163 @@ def streak_model(sig, reach=10):
     return model
 
 
+CUT_WHOLE = 4e6             # px; a larger cut-out is made in tiles of CUT_TILE px (the same pixels, less memory)
+CUT_TILE = 512
+FOLLOW_BOX = 9e6            # px; a trail is not followed further when the box around it gets larger (memory of the later steps)
+
+
+def strip_light(lin, lens, track, s, t):
+    """The strip along the track at the positions s (along) and t (across): its background (len(s), 3), the noise of one sample, the smooth
+    trail without stars, and which rows have their middle inside the picture."""
+    import meteor as met
+    from scipy import ndimage as ndi
+    strip = sample_strip(lin, lens, track, s, t)
+    bg = wing_medians(strip[:, np.abs(t) > 8])
+    good = np.isfinite(bg[:, 0])
+    if good.sum() < 5:
+        raise ValueError("streak outside the picture")
+    bg = np.stack([np.interp(s, s[good], bg[good, k]) for k in range(3)], -1)
+    bg = ndi.gaussian_filter1d(bg, 10, axis=0)
+    sig = strip - bg[:, None]
+    noise = 1.4826 * np.nanmedian(np.abs((sig @ met.LUM)[:, np.abs(t) > 8]))
+    return bg, noise, streak_model(sig), np.isfinite(strip[:, np.abs(t) < 6, 0]).all(1)
+
+
+def on_and_off(tot, t):
+    """Light on the line (|t| < 2.5), averaged over 24 units along it, and the same beside the line at four places."""
+    from scipy import ndimage as ndi
+    on = ndi.uniform_filter1d(tot[:, np.abs(t) < 2.5].mean(1), 24)
+    off = np.stack([ndi.uniform_filter1d(tot[:, np.abs(t - c) < 2.5].mean(1), 24) for c in (-16, -11, 11, 16)], -1)
+    return on, off
+
+
+def follow(lin, lens, track, s0, s1, go):
+    """The finder often finds only a piece of a long trail.  From the visible part s0 ... s1 of the track the trail is followed on the sides
+    named in go = (start, end), as long as its light passes the same test as in extract_streak: on the line more than 3 times the scatter
+    beside it, without a gap.  Each round looks as far ahead as the trail is long (120-800 units); then the great circle is fitted again to
+    the longer trail, so that a small error of the short piece's direction does not grow with the length.
+    Returns (track from end to end, units added at the start and at the end, scatter of the light about it), or None when nothing is added."""
+    import meteor as met
+    h, w = lin.shape[:2]
+    t = np.arange(-20, 20.25, 0.5)
+    d, go, more, dev = track.direction(np.array([s0, s1])), list(go), [0.0, 0.0], None
+    for _ in range(60):
+        if not any(go):
+            break
+        tr = met.Track.through(d[0], d[1])
+        L, reach = tr.s_end, float(np.clip(tr.s_end, 120, 800))
+        s = np.arange(-reach - 60 if go[0] else -60.0, L + (reach + 60 if go[1] else 60))
+        try:
+            _, _, model, there = strip_light(lin, lens, tr, s, t)
+        except ValueError:
+            break
+        tot = np.nan_to_num(model @ met.LUM)
+        on, off = on_and_off(tot, t)
+        dark = np.nonzero(~((on > 3 * max(off[there].std(), 1e-9)) & there))[0]
+        new = [0.0, L]
+        if go[0]:                                                  # from 30 units inside the end outwards to the first dark place
+            q = dark[s[dark] < min(30, L / 2)]
+            new[0] = min(0.0, max(s[q.max() + 1] if len(q) else s[0], -reach))
+        if go[1]:
+            q = dark[s[dark] > L - min(30, L / 2)]
+            new[1] = max(L, min(s[q.min() - 1] if len(q) else s[-1], L + reach))
+        add = -new[0], new[1] - L
+        go = [g and a > reach - 2 for g, a in zip(go, add)]        # light as far as this round looked: look further
+        if max(add) < 1:
+            break
+        e = tr.direction(np.array(new))
+        p = lens.project(e)
+        if not np.isfinite(p).all() or np.prod(np.abs(p[1] - p[0]) + 60) > FOLLOW_BOX:
+            break
+        try:
+            fit, rep = refine_track(lin, lens, p)
+            if rep["rms_about_great_circle_px"] > 1.5:             # the light found is not one straight trail
+                break
+            e, dev = fit.direction(np.array([0.0, fit.s_end])), rep["rms_about_great_circle_px"]
+        except ValueError:                                         # too faint for the fit: the line stays, one look is enough
+            go = [False, False]
+        d, more = e, [m + a for m, a in zip(more, add)]
+    if max(more) < 1:
+        return None
+    return met.Track.through(d[0], d[1]), [round(float(m), 1) for m in more], dev
+
+
+TAIL_FAR = 300              # units; a faint tail is looked for at most this far beyond the end, and not farther than the meteor is long
+TAIL_WINDOWS = (40, 80, 120)
+TAIL_LIMIT = 3.5
+
+
+def faint_tails(lin, lens, track, s0, s1):
+    """The light of a meteor often fades slowly.  Averaged over 24 units it drops below the limit of extract_streak long before it ends.  The
+    scatter of a longer average is smaller, so it can prove fainter light: beyond each end of the visible part s0 ... s1 the light on the line
+    is taken over windows of 40, 80 and 120 units (median) and compared with the same windows on 24 lines beside it, 10 to 65 units away.
+    The tail goes on as long as one of them passes TAIL_LIMIT times their scatter.  It ends where 'light before, dark after' fits best.
+    At last it must pass the same limit over its whole length against the 24 lines at the same place (a diffuse patch of light does not), and
+    be as long as the shortest window (a shorter one is not proven).
+    Tests: docs/version_1_3_2.md.  Returns the units to add at the start and at the end."""
+    import meteor as met
+    t, out = np.arange(-68, 68.5, 1.0), []
+    lines = np.r_[np.arange(-65, -9, 5), np.arange(10, 66, 5)]
+    cap = min(TAIL_FAR, max(s1 - s0, 40.0))
+    n = int(cap + TAIL_WINDOWS[-1])
+    windows = lambda p, W: np.median(np.lib.stride_tricks.sliding_window_view(p, W, axis=0)[::10], -1)
+    for end, way in ((s0, -1), (s1, 1)):
+        out.append(0.0)
+        s = end + way * np.arange(1, n + 1.0)                                    # outwards from the end
+        try:
+            _, _, model, there = strip_light(lin, lens, track, np.sort(s), t)
+        except ValueError:                                                       # outside the picture
+            continue
+        tot, there = np.nan_to_num(model @ met.LUM)[::way], there[::way]
+        tot = tot[:n if there.all() else int(np.argmin(there))]                  # up to the picture's edge
+        y, off = tot[:, np.abs(t) < 2.5].mean(1), np.stack([tot[:, np.abs(t - c) < 2.5].mean(1) for c in lines], 1)
+        light = {}
+        for W in TAIL_WINDOWS:
+            if len(tot) >= W + 10:
+                o = windows(off, W)
+                a, b, m = *np.percentile(o, [2.5, 97.5]), np.median(o)
+                light[W] = windows(y[:, None], W)[:, 0] - m > TAIL_LIMIT * max(1.4826 * np.median(np.abs(o - m)), (b - a) / 3.92, 1e-12)
+        i = far = 0
+        while i * 10 < cap and (W := next((W for W in light if i < len(light[W]) and light[W][i]), 0)):
+            first, i, far = i * 10 + W // 2, i + 1, max(far, i * 10 + W)
+        if i:
+            z = y - np.median(off)
+            level = np.median(z[:first])
+            e = int(min(np.argmax(np.cumsum(np.minimum(z, 3 * level) - level / 2)[:far]) + 1, cap))
+            o = np.median(off[:e], 0)                                            # over its whole length brighter than the lines right beside it?
+            a, b, m = *np.percentile(o, [10, 90]), np.median(o)
+            if e >= TAIL_WINDOWS[0] and np.median(y[:e]) - m > TAIL_LIMIT * max(1.4826 * np.median(np.abs(o - m)), (b - a) / 2.563, 1e-12):
+                out[-1] = float(e)
+    p = lens.project(track.direction(np.array([s0 - out[0], s1 + out[1]])))
+    return out if np.isfinite(p).all() and np.prod(np.abs(p[1] - p[0]) + 60) <= FOLLOW_BOX else [0.0, 0.0]
+
+
+def one_trail_once(ms, lens, cut_dir):
+    """Two marked pieces of one trail that join_pieces did not see as one: when one of them was followed over the other, they are one meteor.
+    The longer one stays and takes the names of the other; else its light would be counted twice."""
+    import meteor as met
+    ms = list(ms)
+    long = sorted((m for m in ms if m.get("ok") and m["extraction"].get("followed_px")), key=lambda m: -m["length_px"])
+    for m in long:
+        if not any(m is x for x in ms):
+            continue
+        P = np.array(m["path_raw"])
+        tr = met.Track.through(*lens.unproject(P[[0, -1]]))
+        for o in [x for x in ms if x is not m and x.get("ok") and x["length_px"] <= m["length_px"]]:
+            s, t = tr.coordinates(lens.unproject(np.array(o["path_raw"])))
+            if (np.abs(t) < 6).all() and ((s > -20) & (s < tr.s_end + 40)).mean() > 0.7:
+                ms = [x for x in ms if x is not o]
+                for kind in ("cut_%s.npz", "thumb_%s.jpg"):
+                    (Path(cut_dir) / (kind % verdicts_hash(o["keys"]))).unlink(missing_ok=True)
+                old = verdicts_hash(m["keys"])
+                for k in ("keys", "ids", "verdicts"):
+                    m[k] = m[k] + o[k]
+                for kind in ("cut_%s.npz", "thumb_%s.jpg"):
+                    (Path(cut_dir) / (kind % old)).replace(Path(cut_dir) / (kind % verdicts_hash(m["keys"])))
+                m["cut_file"] = f"cut_{verdicts_hash(m['keys'])}.npz"
+    return ms
+
+
 def extract_streak(lin, lens, track, s_lim, force=None, core=3.0, edge=5.0):
     """Copy of overlay_meteors.extract_inside (Part C) with two changes:
       - the visible part found by the light test is kept within s_lim (the seed line plus 10 units), so stars or
@@ -712,20 +895,10 @@ def extract_streak(lin, lens, track, s_lim, force=None, core=3.0, edge=5.0):
     hi = max(track.s_end + 60, (force or (0, 0))[1] + 30)
     s = np.arange(lo, hi)
     t = np.arange(-20, 20.25, 0.5)
-    strip = sample_strip(lin, lens, track, s, t)
-    bg = wing_medians(strip[:, np.abs(t) > 8])
-    good = np.isfinite(bg[:, 0])
-    if good.sum() < 5:
-        raise ValueError("streak outside the picture")
-    bg = np.stack([np.interp(s, s[good], bg[good, k]) for k in range(3)], -1)
-    bg = ndi.gaussian_filter1d(bg, 10, axis=0)
-    sig = strip - bg[:, None]
-    noise = 1.4826 * np.nanmedian(np.abs((sig @ LUM)[:, np.abs(t) > 8]))
-    model = streak_model(sig)
+    bg, noise, model, _ = strip_light(lin, lens, track, s, t)
     tot = np.nan_to_num(model @ LUM)
     if force is None:
-        on = ndi.uniform_filter1d(tot[:, np.abs(t) < 2.5].mean(1), 24)
-        off = np.stack([ndi.uniform_filter1d(tot[:, np.abs(t - c) < 2.5].mean(1), 24) for c in (-16, -11, 11, 16)], -1)
+        on, off = on_and_off(tot, t)
         visible = (on > 3 * max(off.std(), 1e-9)) & (s >= s_lim[0]) & (s <= s_lim[1])
         mid = 0.5 * (s_lim[0] + s_lim[1])
         a0 = np.nonzero(~visible & (s < mid))[0]
@@ -739,29 +912,48 @@ def extract_streak(lin, lens, track, s_lim, force=None, core=3.0, edge=5.0):
     p = p[np.isfinite(p).all(-1)]
     x0, x1 = int(max(np.floor(p[:, 0].min()) - 2, 0)), int(min(np.ceil(p[:, 0].max()) + 2, w - 1))
     y0, y1 = int(max(np.floor(p[:, 1].min()) - 2, 0)), int(min(np.ceil(p[:, 1].max()) + 2, h - 1))
-    yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1]
-    S, T = track.coordinates(lens.unproject(np.stack([xx, yy], -1).astype(float)))
-    at = [np.clip(S - s[0], 0, len(s) - 1), np.clip((T - t[0]) / 0.5, 0, len(t) - 1)]
-    M = np.stack([ndi.map_coordinates(model[..., k], at, order=1) for k in range(3)], -1)
-    B = np.stack([np.interp(S, s, bg[:, k]) for k in range(3)], -1)
-    pic = lin.part(slice(y0, y1 + 1), slice(x0, x1 + 1))
-    raw = pic - B
-    res = ndi.gaussian_filter((raw - M) @ LUM, 0.8)
-    star = (res > np.maximum(9 * 0.45 * noise, 0.50 * (M @ LUM))) & (np.abs(T) < 12)
-    star = ndi.binary_dilation(ndi.binary_opening(star, np.ones((2, 2))), iterations=2)
-    clean = np.where(star[..., None], M, raw)
-    across = np.where(np.abs(T) < core, 1.0, 0.5 + 0.5 * np.cos(np.pi * np.clip((np.abs(T) - core) / (edge - core), 0, 1)))
-    ramp = np.clip((S - (s0 - 10)) / 20, 0, 1) * np.clip((s1 + 10 - S) / 20, 0, 1)
-    window = across * ramp
-    signal = (clean * window[..., None]).astype(np.float32)
-    use = window > 0.5
+
+    def box(ya, yb, xa, xb):
+        """The cut-out for the pixels [xa, xb) x [ya, yb): signal, window, and the counts of its pixels."""
+        yy, xx = np.mgrid[ya:yb, xa:xb]
+        S, T = track.coordinates(lens.unproject(np.stack([xx, yy], -1).astype(float)))
+        at = [np.clip(S - s[0], 0, len(s) - 1), np.clip((T - t[0]) / 0.5, 0, len(t) - 1)]
+        M = np.stack([ndi.map_coordinates(model[..., k], at, order=1) for k in range(3)], -1)
+        B = np.stack([np.interp(S, s, bg[:, k]) for k in range(3)], -1)
+        pic = lin.part(slice(ya, yb), slice(xa, xb))
+        raw = pic - B
+        res = ndi.gaussian_filter((raw - M) @ LUM, 0.8)
+        star = (res > np.maximum(9 * 0.45 * noise, 0.50 * (M @ LUM))) & (np.abs(T) < 12)
+        star = ndi.binary_dilation(ndi.binary_opening(star, np.ones((2, 2))), iterations=2)
+        clean = np.where(star[..., None], M, raw)
+        across = np.where(np.abs(T) < core, 1.0, 0.5 + 0.5 * np.cos(np.pi * np.clip((np.abs(T) - core) / (edge - core), 0, 1)))
+        ramp = np.clip((S - (s0 - 10)) / 20, 0, 1) * np.clip((s1 + 10 - S) / 20, 0, 1)
+        window = across * ramp
+        use = window > 0.5
+        return (clean * window[..., None]).astype(np.float32), window, use, star & use, (pic > 0.995).any(-1) & use & ~star
+
+    if (y1 + 1 - y0) * (x1 + 1 - x0) <= CUT_WHOLE:
+        signal, window, use, starry, clipped = box(y0, y1 + 1, x0, x1 + 1)
+    else:                                                      # a very long meteor: tile by tile, and only the tiles near it
+        signal, window = np.zeros((y1 + 1 - y0, x1 + 1 - x0, 3), np.float32), np.zeros((y1 + 1 - y0, x1 + 1 - x0), np.float32)
+        use, starry, clipped = (np.zeros(window.shape, bool) for _ in range(3))
+        line = lens.project(track.direction(np.arange(s0 - 22, s1 + 23, 4.0)))
+        for ya in range(y0, y1 + 1, CUT_TILE):
+            for xa in range(x0, x1 + 1, CUT_TILE):
+                yb, xb = min(ya + CUT_TILE, y1 + 1), min(xa + CUT_TILE, x1 + 1)
+                if not ((line[:, 0] > xa - 24) & (line[:, 0] < xb + 24) & (line[:, 1] > ya - 24) & (line[:, 1] < yb + 24)).any():
+                    continue
+                ma, na, mb, nb = max(ya - 12, y0), max(xa - 12, x0), min(yb + 12, y1 + 1), min(xb + 12, x1 + 1)       # wider than the star test reaches
+                inner = slice(ya - ma, yb - ma), slice(xa - na, xb - na)
+                for full, part in zip((signal, window, use, starry, clipped), box(ma, mb, na, nb)):
+                    full[ya - y0:yb - y0, xa - x0:xb - x0] = part[inner]
     seg = (s >= s0) & (s <= s1)
     prof = np.median(tot[seg], 0) if seg.sum() > 5 else np.full(len(t), np.nan)
     hm = np.nonzero(prof > np.nanmax(prof) / 2)[0] if np.isfinite(prof).any() else []
     info = dict(start_s=float(s0), end_s=float(s1), track_s_end=float(track.s_end), noise_linear=float(noise),
                 width_fwhm_px=float((hm[-1] - hm[0] + 1) * 0.5) if len(hm) else float("nan"),
-                pixels_in_layer=int(use.sum()), pixels_replaced_at_stars=int((star & use).sum()),
-                clipped_pixels=int(((pic > 0.995).any(-1) & use & ~star).sum()),
+                pixels_in_layer=int(use.sum()), pixels_replaced_at_stars=int(starry.sum()),
+                clipped_pixels=int(clipped.sum()),
                 total_linear_light_rgb=[float(v) for v in signal.sum((0, 1), dtype=np.float64)],
                 snr_mean=float(np.mean(tot[seg][:, np.abs(t) < 2]) / max(noise, 1e-12)) if seg.sum() else float("nan"))
     return dict(signal=signal, x0=x0, y0=y0, window=window, info=info)
@@ -871,7 +1063,8 @@ def measure(a):
             skipped.append(dict(file=f, why=f"no lens for {key}"))
             continue
         old = done.get(f)
-        if old and old.get("lens_rev") == g.get("rev") and (old.get("ok") or old.get("rule") == FRAME_RULE):
+        if old and old.get("lens_rev") == g.get("rev") and (old.get("ok") or old.get("rule") == FRAME_RULE) and (
+                old.get("ends") == ENDS_RULE or not old.get("ok") or not (src / f).is_file()):          # (photo not there now, drive not connected: keep what is known)
             if not old.get("ok") or sorted(k for m in old.get("meteors", []) for k in m["keys"]) == sorted(c["key"] for c in cs):
                 continue
         jobs.append((f, str(src / f), cs, g, float(r["exposure_s"] or 1), float(r["iso"] or 0), str(cut_dir)))
@@ -933,6 +1126,20 @@ def _same_meteor(A, B, ang_deg, gap_deg):
     return hi >= -gap_deg and lo <= A["arc"] + gap_deg
 
 
+def _beside(A, B, side_deg):
+    """The shorter trail lies on the longer one: both its ends within side_deg of the longer one's great circle, and at least half of it beside
+    the longer one.  For a short trail this is safer than the angle between the circles: ends known to e give an angle error of about
+    1.4 e / length (2 deg are seen for 2 deg long trails), but a distance error of e only.  Tests: docs/version_1_3_2.md, part C."""
+    if A["arc"] < B["arc"]:
+        A, B = B, A
+    ends = np.array([B["a"], B["b"]])
+    if np.degrees(np.arcsin(np.clip(np.abs(ends @ A["n"]), 0, 1))).max() > side_deg:
+        return False
+    t = np.degrees(np.arctan2(ends @ A["e2"], ends @ A["e1"]))
+    lo, hi = float(t.min()), float(t.max())
+    return min(hi, A["arc"]) - max(lo, 0.0) >= 0.5 * (hi - lo)
+
+
 def select(a):
     """Step 5: shower test, length, duplicates across cameras.  Writes compose/select.json with every measured meteor
     and its attributes; the filters themselves (shower, minimum length, one per duplicate group) are applied by the
@@ -956,7 +1163,7 @@ def select(a):
                              time=f["time"], exposure_s=f["exposure_s"], ids=m["ids"], verdicts=m["verdicts"],
                              arc_deg=m["arc_deg"], length_px=m["length_px"], light_ref=m.get("light_ref"),
                              cut_by_frame_edge=m.get("cut_by_frame_edge", False), cut_file=m["cut_file"],
-                             showers=fits, geminid="GEM" in fits,
+                             showers=fits, geminid="GEM" in fits, **({"bright_per_deg": b} if (b := without_tails(m)) else {}),
                              _t=t.timestamp(), n=n, e1=e1, e2=e2, arc=arc, a=sky[0], b=sky[-1]))
     log(f"select: {len(rows)} measured meteors from {len(mj['frames'])} frames")
     if not rows:
@@ -1021,7 +1228,7 @@ def select(a):
                 continue
             if abs(A["_tc"] - B["_tc"]) > A["exposure_s"] + B["exposure_s"] + 60:
                 continue
-            if _same_meteor(A, B, a.dup_deg, a.gap_deg) or _same_meteor(B, A, a.dup_deg, a.gap_deg):
+            if _same_meteor(A, B, a.dup_deg, a.gap_deg) or _same_meteor(B, A, a.dup_deg, a.gap_deg) or _beside(A, B, a.dup_side):
                 parent[find(i)] = find(j)
                 links += 1
     groups = defaultdict(list)
@@ -1045,7 +1252,7 @@ def select(a):
     for x in shower_counts(clean):
         log(f"  {x['name']}: {x['n']} meteors fit (one view each), about {x['chance']} of them by chance; within {x['tol']} deg of the radiant")
     save_json(out / "select.json", dict(made=time.strftime("%Y-%m-%d %H:%M:%S"),
-                                        settings=dict(radiant_tol_deg=a.tol or "by shower", dup_deg=a.dup_deg, gap_deg=a.gap_deg,
+                                        settings=dict(radiant_tol_deg=a.tol or "by shower", dup_deg=a.dup_deg, dup_side=a.dup_side, gap_deg=a.gap_deg,
                                                       window_min=a.window_min, reference_body=ref),
                                         clock_offsets=offs, clock_pairs={f"{b2} - {b1}": dict(offset_s=v[0], meteors=v[1], candidates=v[2])
                                                                          for (b1, b2), v in pair.items()},
@@ -1091,8 +1298,17 @@ def night_of(t):
     return d.strftime("%Y-%m-%d")
 
 
+def without_tails(m):
+    """Light per degree of a measured meteor without its faint tails, None if it has none.  A tail adds length but little light: it must
+    change neither the brightness filter nor the glow of the other meteors."""
+    b = (m.get("extraction") or {}).get("bright")
+    return m["light_ref"] * sum(b["light_rgb"]) / sum(m["light_raw_rgb"]) / max(b["arc_deg"], 1e-3) if b and m.get("light_ref") else None
+
+
 def light_per_deg(r):
     """Brightness of a meteor: its light (reference units, the frame's brightness factor taken out) per degree of arc."""
+    if r.get("bright_per_deg"):                                              # it has faint tails: the part between them
+        return float(r["bright_per_deg"])
     lr = r.get("light_ref")
     return float(lr) / max(float(r["arc_deg"]), 1e-3) if lr else None
 
@@ -1232,6 +1448,8 @@ def base(a):
                file_size=path.stat().st_size, file_mtime=path.stat().st_mtime, seed=a.stars or "blind", star_list=B.LIST_NAME,
                report=rep, map=bm.to_dict() if bm is not None and bm.tiles else None)
     if bm is not None and bm.tiles:
+        bm.projection(log)                           # one projection for the whole picture, for the places that the tiles do not reach
+        res["map"] = bm.to_dict()
         sc = _base_check(img, bm, out / "base_check.jpg")
         res["check_scale"] = sc
         tr = sum(int(t.cover.sum()) for t in bm.tiles.values())
@@ -1469,7 +1687,7 @@ def _lam_med(cands, frames):
     for r in cands:
         m = next(m for m in frames[r["file"]]["meteors"] if m.get("cut_file") == r["cut_file"])
         if m.get("light_ref"):
-            lamd.append(m["light_ref"] / max(r["arc_deg"], 1e-3))
+            lamd.append(without_tails(m) or m["light_ref"] / max(r["arc_deg"], 1e-3))
     return float(np.median(lamd)) if lamd else 1.0
 
 
@@ -1819,6 +2037,7 @@ def main():
     p.add_argument("--output", required=True)
     p.add_argument("--tol", type=float, default=0, help="radiant within this many degrees of the great circle (default 0: 3, more for slow showers, see showers.py)")
     p.add_argument("--dup-deg", type=float, default=1.0, help="duplicates: great circles within this angle")
+    p.add_argument("--dup-side", type=float, default=0.2, help="duplicates: or the shorter trail lies this close (deg) beside the longer one")
     p.add_argument("--gap-deg", type=float, default=0.5, help="duplicates: arcs overlap or are this close")
     p.add_argument("--window-min", type=float, default=180.0, help="duplicates: clock offsets searched within +- minutes")
     p = sub.add_parser("base")

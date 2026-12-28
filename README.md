@@ -25,6 +25,15 @@ No generative AI: every meteor comes from the RAW data of its own photo. Everyth
 
 The warning comes once, because the app has no paid signature. Each ZIP holds a guide: `START_HERE.txt`, `使用说明.txt`, `はじめにお読みください.txt`.
 
+### New in version 1.3.2
+
+- **Long meteors to their real ends.** The app follows the light of a meteor as far as it goes, and keeps its faint tail.
+- **Stitched panoramas.** A meteor beside a stitching seam is now placed too, if the stars around it prove its position.
+- **Check by eye:** zoom with the mouse wheel, up to the whole photo, and drag the picture.
+- **Two cameras, one meteor.** It is shown only once.
+
+Results from an earlier version still work. To get the full lengths, measure and sort the meteors again in stage 5 and build the layer again; the app reminds you.
+
 ## Videos
 
 [![Demo video, 30 seconds](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/demo.jpg)](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/meteor_app_demo_30s.mp4)
@@ -36,7 +45,7 @@ The warning comes once, because the app has no paid signature. Each ZIP holds a 
 | **Use the app by hand**, 4 minutes | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-guide-ja.mp4) |
 | **Let an AI assistant use it**, 3 minutes | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-en.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-zh.mp4) | [MP4](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/download/v1.2.4/Meteor-App-AI-guide-ja.mp4) |
 
-The files have 40 to 69 MB. The window in the first guide is from version 1.0 and looks slightly different now. The settings that are new in version 1.3 are not in the videos. The Sky Solver, shown for a moment at the end of the second guide, is a separate program that is not on this page.
+The files have 40 to 69 MB. The window in the first guide is from version 1.0 and looks slightly different now. What is new since version 1.3 is not in the videos. The Sky Solver, shown for a moment at the end of the second guide, is a separate program that is not on this page.
 
 ## What it does
 
@@ -70,7 +79,7 @@ A meteor whose surroundings do not show enough stars in your picture is left out
 
 [![Make the meteors match: brightness and colours as photographed, and evened out](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/even_en.jpg)
 
-*New in version 1.3: one white balance for all cameras, temperature and tint for all cameras or for one, and a slider that makes faint and bright meteors alike.*
+*Since version 1.3: one white balance for all cameras, temperature and tint for all cameras or for one, and a slider that makes faint and bright meteors alike.*
 
 ![Check by eye: a satellite in all three photos, a meteor in only one](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/app_review.jpg)
 
@@ -90,8 +99,10 @@ A meteor whose surroundings do not show enough stars in your picture is left out
 
 - The search reads the preview inside each RAW file. Cameras without a large preview find fewer faint meteors.
 - A faint flash of a satellite cannot always be told from a faint meteor. That is why you check by eye.
+- A stitched panorama jumps by some pixels at its seams. A meteor that crosses a seam cannot fit on both sides (in tests up to 6.5 px off).
+- A faint tail is found by statistics; a few added tails may be stars or noise on the same line.
 - The common white balance needs RAW files. JPEG photos keep their colour; temperature and tint work for them too. DNG files were not tested.
-- Not tested: star trackers, telephoto lenses, moonlit skies, and thousands of photos on a Mac. The Mac version was tested on one MacBook Air (M1, 8 GB), last with version 1.2.3. The Mac file of version 1.3 has been checked on Windows only.
+- Not tested: star trackers, telephoto lenses, moonlit skies, and thousands of photos on a Mac. The Mac version was tested on one MacBook Air (M1, 8 GB), last with version 1.2.3. The Mac file of version 1.3.2 has been checked on Windows only.
 - The Chinese and Japanese texts were not checked by a native speaker. Corrections are welcome.
 
 ## Problems and ideas
@@ -116,7 +127,7 @@ Tested with Python 3.13 on Windows 11. `meteor_app/package/build.py` makes the W
 | Folder | Content |
 |---|---|
 | `meteor_app` | the app; its [README](meteor_app/README.md) explains every stage and file |
-| `meteor_app/docs` | the method: [a guided tour with the mathematics](meteor_app/docs/mechanism.md), [equations and tests](meteor_app/docs/steps_2_6.md), changes of [1.1](meteor_app/docs/version_1_1.md), [1.2](meteor_app/docs/version_1_2.md) and [1.3](meteor_app/docs/version_1_3.md) |
+| `meteor_app/docs` | the method: [a guided tour with the mathematics](meteor_app/docs/mechanism.md), [equations and tests](meteor_app/docs/steps_2_6.md), changes of [1.1](meteor_app/docs/version_1_1.md), [1.2](meteor_app/docs/version_1_2.md), [1.3](meteor_app/docs/version_1_3.md), [1.3.1](meteor_app/docs/version_1_3_1.md) and [1.3.2](meteor_app/docs/version_1_3_2.md) |
 | `meteor_finder` | the meteor search, also usable alone from the command line |
 | `meteor_registration`, `meteor_search_card` | shared modules: star detection, camera model, glow |
 

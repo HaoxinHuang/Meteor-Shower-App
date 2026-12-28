@@ -7,6 +7,10 @@ packages of `requirements.txt`.
 
 New in version 1.3 (a slider that makes all meteors alike in brightness; the same white balance for all cameras, temperature and tint): [docs/version_1_3.md](docs/version_1_3.md).
 
+New in version 1.3.2 (meteors on stitched arch panoramas; faint tails are kept; one meteor seen by two cameras is shown once; mouse wheel and dragging in the check by eye): [docs/version_1_3_2.md](docs/version_1_3_2.md).
+
+New in version 1.3.1 (long meteors are followed to their real ends; zoom in the check by eye): [docs/version_1_3_1.md](docs/version_1_3_1.md).
+
 New in version 1.2 (the search is 6 times faster, the slow stages 2 to 25 times, with the same results; a test of the whole app with `python selftest.py`; a version for Macs with an Apple chip, tested on a MacBook Air M1 with 8 GB on 2026-12-24). Versions 1.2.1 to 1.2.3 repair small faults found in that test, 1.2.4 is the first public version (same program, with its licence): [docs/version_1_2.md](docs/version_1_2.md), section 7.
 
 New in version 1.1 (all RAW cameras that LibRaw reads, 35 meteor showers, colour of the glow, pictures at the sliders, an AI assistant can drive it): [docs/version_1_1.md](docs/version_1_1.md).
@@ -27,6 +31,8 @@ progress, a Log button and Stop.
                  live log, frame counter, Stop; "Continue the search" reads only the frames not read yet
         ▼
 4 Review page    frame before | frame | frame after, keys M / N / U (verdict and next), ← →, F whole frame,
+                 mouse wheel zooms at the mouse (also O / I, − and + below the picture, Ctrl + wheel, two fingers),
+                 dragging moves all three pictures together, Z or 100 % brings back the normal picture,
                  B / D brightness, C comment; filters (verdict, camera), sort (time, faint first, short first)
         │
         └─ every verdict goes at once to app\review.json and meteors.csv (keep, note "eye: M/N/U")
@@ -97,7 +103,7 @@ The page is only one way to use the app: every button sends a request to the ser
 
 ## The packed app (for other people)
 
-`package\dist\Meteor-App-1.3-windows.zip` holds every function of this app as a Windows program. Python is not needed. It opens
+`package\dist\Meteor-App-1.3.2-windows.zip` holds every function of this app as a Windows program. Python is not needed. It opens
 in its own window. Results go to `C:\Users\<name>\Meteor App\<photo folder>`, settings to `%LOCALAPPDATA%\MeteorApp`.
 Guides in three languages are in the ZIP.
 
@@ -140,7 +146,7 @@ package. To test that case, unpack the ZIP with the Windows Explorer after a rea
 | `cameras.py` | pictures and camera data of any camera: RAW files without a large preview are developed, sensor width, JPEG and TIFF frames for stage 5 |
 | `showers.py` | the 35 showers of the IMO calendar 2026 and the test whether a meteor fits one |
 | `verdicts.py`, `fileput.py` | the marks M / N / U, also many in one request; replacing a file safely when another program reads it |
-| `strips.py` | review pictures (same crop and stretch as the finder's contact sheets) and the whole-frame view |
+| `strips.py` | review pictures (same crop and stretch as the finder's contact sheets), their zoom, the cut-out around another place, and the whole-frame view |
 | `verdicts.py` | review.json ↔ meteors.csv |
 | `web\index.html`, `web\main.js`, `web\viewer.js`, `web\review.html`, `web\app.css` | the page with the stage menu, its script, the zoomable picture of 6b and 6c, the review page |
 | `start_window.py`, `web\window.js` | the app in a window of its own; links that open a tab in a browser open a second window |

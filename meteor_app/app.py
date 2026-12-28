@@ -42,7 +42,7 @@ MAC = sys.platform == "darwin"
 if MAC:
     import mac     # noqa: E402
 
-VERSION = "1.3"
+VERSION = "1.3.2"
 PACKED = getattr(sys, "frozen", False) or (MAC and (HERE / "build.txt").is_file())      # the packed app: results and settings lie in the user's own folders
 OWN_HOME = os.environ.get("METEOR_APP_HOME")                                              # tests: a folder of their own, also from source
 HOME = Path(OWN_HOME or Path.home() / "Meteor App") if PACKED or OWN_HOME else HERE
@@ -604,6 +604,11 @@ def candidates(run):
         e = rv.get(r["key"], {})
         r["verdict"], r["comment"] = e.get("v", ""), e.get("comment", "")
         r["strip_ready"] = strips.name(r["key"]) in there
+        try:
+            r["zoom_in"], r["zoom_out"] = strips.zoom_steps(r)         # the page shows its zoom only with these,
+            r["cuts"] = strips.zoom_cuts(r)                            # and lets its pictures be dragged only with this
+        except (KeyError, ValueError, TypeError, ZeroDivisionError):
+            pass
     return rows
 
 
@@ -629,6 +634,24 @@ def picture(run, key, kind):
                 else:
                     strips.render_overview(c, p)
     return p.read_bytes()
+
+
+ZOOMED = [None, None]            # (results folder, candidate, its files) and the three pictures of the candidate zoomed last: the next step is then quick
+ZOOM_LOCK = threading.Lock()
+
+
+def zoomed(run, key, step, at=None):
+    """The strip of a candidate with a wider or narrower cut-out, or one around the photo px at = (x, y) (zoom and dragging on the review
+    page), as JPEG bytes.  Writes no file."""
+    import strips
+    c = candidate(run, key)
+    what = (str(run), key, c.get("prev_path"), c["path"], c.get("next_path"))
+    with ZOOM_LOCK:
+        if ZOOMED[0] != what:
+            ZOOMED[:] = None, None
+            with RENDER:
+                ZOOMED[:] = what, strips.zoom_frames(c)
+        return strips.render_zoomed(c, ZOOMED[1], step, at)
 
 
 # ------------------------------------------------------------------ steps 2-6 (compose_job.py)
@@ -689,7 +712,8 @@ def _measure_part(mj):
     fr = mj.get("frames", [])
     ms = [m for f in fr for m in f.get("meteors", [])]
     return dict(made=mj.get("made"), frames=len(fr), solved=sum(1 for f in fr if f.get("ok")),
-                meteors=len(ms), measured=sum(1 for m in ms if m.get("ok"))) if mj else None
+                meteors=len(ms), measured=sum(1 for m in ms if m.get("ok")),
+                short=any(f.get("ok") and f.get("meteors") and (f.get("ends") or 0) < 2 for f in mj["frames"])) if mj else None       # short: measured before 1.3.2
 
 
 def _select_part(sj):
@@ -963,6 +987,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, dict(run=run_summary(run), rows=candidates(run)))
             if u.path in ("/api/strip", "/api/overview"):
                 kind = "strip" if u.path == "/api/strip" else "overview"
+                if kind == "strip" and (int(q.get("zoom") or 0) or "x" in q):
+                    at = (float(q["x"]), float(q["y"])) if "x" in q else None
+                    return self._send(200, zoomed(norm(q["dir"]), q["key"], int(q.get("zoom") or 0), at), "image/jpeg", cache=True)
                 return self._send(200, picture(norm(q["dir"]), q["key"], kind), "image/jpeg", cache=True)
             return self._err("not found", 404)
         except Exception as e:

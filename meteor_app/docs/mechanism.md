@@ -284,7 +284,7 @@ Two cameras that see one meteor give the same great circle, but their clocks may
 
 $$\lvert (t_A-o_A)-(t_B-o_B)\rvert\le T_A+T_B+60\ \mathrm{s}$$
 
-with $t$ the frame time, $o$ the clock offset of its body and $T$ the exposure (all s). The tolerance is the two exposures plus 60 s. My reading of the reason is that a flash can fall anywhere inside either exposure, and that the 60 s leaves room for the error of the offset. The code states the rule, not the reason. Of each group one view is marked best: not cut by the frame edge, then the longest arc, then the brightest. A camera body here is the top folder of the frame. A body with no common meteor keeps offset 0.
+with $t$ the frame time, $o$ the clock offset of its body and $T$ the exposure (all s). The tolerance is the two exposures plus 60 s. My reading of the reason is that a flash can fall anywhere inside either exposure, and that the 60 s leaves room for the error of the offset. The code states the rule, not the reason. Since 28 Dec 2026 two views at the same time are also one meteor if the shorter trail lies within 0.2° of the longer one's great circle and at least half of it beside the longer one (`_beside`; reason and tests in `version_1_3_2.md`, part C). The clock offsets do not use this. Of each group one view is marked best: not cut by the frame edge, then the longest arc, then the brightest. A camera body here is the top folder of the frame. A body with no common meteor keeps offset 0.
 
 **Why a histogram.** Every true pair gives nearly the same offset, say $-3266$ s. Every false pair gives a random one. In the histogram the true pairs pile up in one bin, and the false ones spread over all bins. The median of the pairs near the peak is a robust estimate.
 

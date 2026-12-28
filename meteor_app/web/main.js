@@ -272,7 +272,8 @@ function renderCompose() {
     $('lenses-out').innerHTML = h + '</table>';
   } else $('lenses-out').innerHTML = `<div class="hint">${T('Lenses not found yet.')}</div>`;
   $('measure-out').innerHTML = S.measure ? T('Measured {0}: {1} of {2} frames solved from their stars; {3} of {4} meteors measured (pieces of one streak joined).',
-    esc(S.measure.made), S.measure.solved, S.measure.frames, S.measure.measured, S.measure.meteors) : T('Meteors not measured yet.');
+    esc(S.measure.made), S.measure.solved, S.measure.frames, S.measure.measured, S.measure.meteors) +
+    (S.measure.short ? `<br><span class="warn">${T('Measured with an older version, which cut long meteors short. Measure and sort them again, then build the layer again.')}</span>` : '') : T('Meteors not measured yet.');
   if (S.select) {
     const s = S.select.summary, off = Object.entries(S.select.clock_offsets || {}).filter(([b, o]) => o.pairs);
     $('select-out').innerHTML = T('Sorted {0}: {1} meteors; {2} seen by two cameras or more, {3} left with one view each.',
