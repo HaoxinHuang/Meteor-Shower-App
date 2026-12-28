@@ -4,6 +4,10 @@
 
 **Finds the meteors in a night of photos and places them on your finished sky picture, at the right position among the stars.**
 
+[![Trailer of Meteor App, 35 seconds](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/trailer_en.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/trailer/)
+
+*The trailer: 35 seconds, with sound. A click opens the player.* **[Download the app, free](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/latest)**
+
 ![262 Geminids on one sky picture](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/result.jpg)
 
 *262 Geminids of several cameras and nights on one panorama. Every meteor was placed by the stars around it in its own photo.*

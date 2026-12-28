@@ -4,6 +4,10 @@
 
 **从一整夜的照片中找出流星，并按照星星的位置，把它们准确地放到你修好的星空照片上。**
 
+[![Meteor App 宣传片，35 秒](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/trailer_zh.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/trailer/zh.html)
+
+*宣传片：35 秒，有声音。点击即可打开播放页面。* **[免费下载程序](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/latest)**
+
 ![一张星空照片上的 262 颗双子座流星](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/result.jpg)
 
 *一张全景图上的 262 颗双子座流星，来自几台相机和几个夜晚。每颗流星都是根据它自己照片中周围的星星来放置的。*

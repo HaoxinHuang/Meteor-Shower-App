@@ -4,6 +4,10 @@
 
 **一晩分の写真から流星を探し、仕上げた星空写真の上に、星の位置に合わせて正しく配置します。**
 
+[![Meteor App 紹介動画、35 秒](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/trailer_ja.jpg)](https://haoxinhuang.github.io/Meteor-Shower-App/trailer/ja.html)
+
+*紹介動画：35 秒、音声あり。クリックすると再生ページが開きます。* **[アプリを無料でダウンロード](https://github.com/HaoxinHuang/Meteor-Shower-App/releases/latest)**
+
 ![1 枚の星空写真に配置した 262 個のふたご座流星](https://haoxinhuang.github.io/Meteor-Shower-App/pictures/result.jpg)
 
 *1 枚のパノラマに配置した 262 個のふたご座流星。複数のカメラで、複数の夜に撮影しました。どの流星も、元の写真で周囲に写っている星を使って配置しています。*
