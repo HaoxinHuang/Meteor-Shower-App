@@ -6,4 +6,4 @@
 
 The packed app contains more software of others, for example Python, NumPy, SciPy, Pillow, LibRaw (with rawpy) and pywebview. `LICENSES.txt` in each ZIP lists all of it with the full licence texts.
 
-Everything else in this repository is under the MIT licence, see [LICENSE](LICENSE). The files in `pictures` and `trailer` and the demo video are not: they show real night photos. Please ask before you use them elsewhere.
+Everything else in this repository is under the MIT licence, see [LICENSE](LICENSE). The files in `pictures`, `test_photos` and `trailer` and the demo video are not: they show real night photos. Please ask before you use them elsewhere.

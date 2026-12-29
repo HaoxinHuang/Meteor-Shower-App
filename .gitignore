@@ -12,6 +12,7 @@ meteor_app/package/window_lib/
 meteor_app/package/mac_parts/*
 !meteor_app/package/mac_parts/SOURCES.json
 *.zip
+!test_photos/*.zip
 
 __pycache__/
 *.pyc

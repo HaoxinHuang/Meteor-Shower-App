@@ -25,6 +25,10 @@ No generative AI: every meteor comes from the RAW data of its own photo. Everyth
 
 The warning comes once, because the app has no paid signature. Each ZIP holds a guide: `START_HERE.txt`, `使用说明.txt`, `はじめにお読みください.txt`.
 
+### No meteor photos at hand?
+
+**[Download the test photos](https://haoxinhuang.github.io/Meteor-Shower-App/test_photos/Meteor-App-test-photos.zip)** (18 MB): 24 small photos, 5 of them with a meteor, and a sky picture to place them on. The guide inside leads through all stages in about 5 minutes and gives the answer at the end.
+
 ### New in version 1.3.2
 
 - **Long meteors to their real ends.** The app follows the light of a meteor as far as it goes, and keeps its faint tail.
@@ -135,4 +139,4 @@ The folders must stay next to each other. The code was written with the help of 
 
 ## Licence
 
-[MIT](LICENSE): use it, change it, share it; keep the name of the author. The star list has a licence of its own (CC BY-SA 4.0), see [CREDITS.md](CREDITS.md). The pictures in `pictures`, the trailer and the demo video show real night photos and are not under the MIT licence; please ask before you use them elsewhere.
+[MIT](LICENSE): use it, change it, share it; keep the name of the author. The star list has a licence of its own (CC BY-SA 4.0), see [CREDITS.md](CREDITS.md). The pictures in `pictures`, the test photos, the trailer and the demo video show real night photos and are not under the MIT licence; please ask before you use them elsewhere.
