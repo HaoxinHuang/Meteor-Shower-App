@@ -185,6 +185,8 @@ The exact picture takes the place of the moved one
 
 **What stays.** Beside and below the pictures the wheel moves the page. Every candidate opens in its normal picture at 100 %; Z or the button 100 % brings it back. Without a shift the page asks for the same pictures as before. Nothing is written to a file. The request has two new values, `x` and `y`: the photo px in the middle of the cut-out. An app started before this change does not know them; the page then leaves out the dragging.
 
+**Labels above the pictures.** The three pictures together are at most 1400 px wide, but their labels had no such limit, also in earlier versions. In a window wider than about 1770 px the labels moved away from their pictures. Now both have the same limit. Nothing else changes.
+
 ## Tests of part D (measured)
 
 | Test | Result |
@@ -199,6 +201,9 @@ The exact picture takes the place of the moved one
 | 3000 artificial trackpad swipes with a dying movement | 97 % make 1 or 2 steps, at most 6; none later than 0.6 s after the fingers left |
 | Marks M, N, U and comments right after wheel and drag | all in the files |
 | Page in English, Chinese, Japanese | complete |
+| Middle of each label against the middle of its picture, windows 900 to 2560 px wide, the three languages | at most 0.7 px apart; before, up to 662 px in the widest window |
+| By hand on the screen, in the app's own window, small and full size: wheel notch by notch from 25 % to 1600 %, drag in the left and in the middle picture, button let go outside the window, drag past the photo's corner, wheel over the list, key Z, mark after a drag | all right; mouse moved by (104, 69) px, the star by (105, 69) px |
+| Many notches that arrive as one single message | one step |
 | Real trackpad, real Mac | *not tested* |
 
 # Tests of version 1.3.2 and of its packages (measured, 28 Dec 2026)
